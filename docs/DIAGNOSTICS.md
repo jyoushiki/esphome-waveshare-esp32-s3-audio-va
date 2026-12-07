@@ -11,6 +11,87 @@ Home Assistant's temporary
 is usually the least intrusive way to inspect the processed speech delivered by
 the board.
 
+## Record audio stages as WAV files
+
+v2.1.0-beta.2 uses Audio Stack v2026.11.0-dev. Its optional capture component
+records the existing audio path without opening a second I²S reader. Add the
+capture package and receiver address to your local wrapper:
+
+```yaml
+substitutions:
+  audio_capture_address: 192.0.2.10  # Replace with the receiving computer's LAN IPv4 address.
+
+packages:
+  audio_capture: !include diagnostics/audio-capture.yaml
+```
+
+Get the receiver from the same upstream tag and start it on that computer:
+
+```sh
+curl -fL https://raw.githubusercontent.com/n-IA-hane/esphome-audio-stack/v2026.11.0-dev/tools/capture_audio.py -o /tmp/audio-stack-capture.py
+python3 /tmp/audio-stack-capture.py .esphome/audio-captures/board-01 --port 19091
+```
+
+The board must be able to reach the computer on TCP port 19091. Press **Start
+audio capture** in Home Assistant to record for up to 15 seconds, or **Stop
+audio capture** to end it early. Start the receiver again with a new destination
+directory for each recording.
+
+The receiver writes separate WAV files and a JSON manifest:
+
+| Capture point | Signal on this board |
+|---|---|
+| `raw_mic` | Both selected microphones at 48 kHz, before digital conditioning or AFE; analog ADC gain is already applied |
+| `reference` | The playback reference delivered to the processor at 16 kHz, after normal routing and rate conversion |
+| `processor_input` | Both microphone inputs at 16 kHz, before AFE processing |
+| `processor_output` | The mono AFE output before the post-AFE microphone gain |
+| `output` | The final mono 16 kHz signal supplied to microphone consumers |
+
+This can reveal microphone imbalance, ADC clipping, reference levels and the
+effect of AFE processing or post-AFE gain. The reference recording is not the
+raw 48 kHz reference ADC channel. Vendor-internal stages between AEC, BSS and
+AGC are not exposed separately.
+
+Inspect the manifest for dropped records and zero-filled gaps before comparing
+levels. Each stage has its own timeline; simultaneous capture does not promise
+sample-accurate alignment between raw input and asynchronous AFE output.
+
+Capture uses a 64 KiB queue that prefers PSRAM and a temporary socket task.
+A slow receiver can lose diagnostic records. Queue drops do not mean that
+the live audio path dropped those same samples. Microphone mute ends capture
+and prevents a new capture from starting while muted. Stopping can discard
+unsent trailing data.
+
+The receiver uses plain TCP, including for raw microphone audio. Use it on a
+trusted development LAN. Nothing records automatically, and capture is absent
+from the normal firmware. Remove the package after diagnosis.
+
+## Adjust analog microphone and reference gains
+
+Add the separate [`diagnostics/analog-gain.yaml`](../diagnostics/analog-gain.yaml)
+package when comparing levels:
+
+```yaml
+packages:
+  analog_gain: !include diagnostics/analog-gain.yaml
+```
+
+**Microphone analog gain** changes the ES7210 microphone ADC gains, excluding
+its configured reference channel. **Reference analog gain** changes physical
+ADC channel 2, which this board routes to TDM slot 1. Both start from the
+configured 30 dB unless a saved diagnostic setting exists, and remember changes
+across reboots and codec reopening.
+
+These controls act before AFE. The normal **Mic gain (post-AFE)** control acts
+afterwards and cannot undo ADC clipping. Record the current settings before
+changing them; adjusting microphone and reference gains independently changes
+the levels seen by the echo canceller. Compare speech only, music only and
+speech over the same music at the same playback volume. Restore both analog
+gains to 30 dB when returning to the baseline configuration.
+
+Removing the package returns analog gains to the fixed YAML configuration on
+the next firmware boot. Re-enabling it can restore its saved diagnostic values.
+
 ## Raw TDM levels
 
 Use [`diagnostics/tdm-levels.yaml`](../diagnostics/tdm-levels.yaml) when you need

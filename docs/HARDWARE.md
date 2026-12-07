@@ -205,7 +205,7 @@ transitions. Moving every task in either direction would trade realtime
 behavior against the contiguous internal heap needed when both media pipelines
 are active.
 
-The development playback configuration uses separate HTTP media and
+The playback configuration uses separate HTTP media and
 announcement sources, an embedded-file announcement source, and a Sendspin
 music source. Decoder stacks use PSRAM; HTTP reader stacks remain internal.
 HTTP sources use ESPHome's default 50,000-byte buffers. Sendspin uses its

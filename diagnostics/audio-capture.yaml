@@ -1,0 +1,27 @@
+# Optional recording of the existing audio path. Set audio_capture_address to
+# the receiving computer's LAN IPv4 address in the personal wrapper.
+external_components:
+  - source: github://n-IA-hane/esphome-audio-stack@v2026.11.0-dev
+    components: [esp_audio_capture]
+
+esp_audio_capture:
+  id: audio_capture
+  esp_audio_stack_id: audio_stack
+  microphone_id: i2s_mics
+  address: ${audio_capture_address}
+  port: 19091
+  duration: 15s
+  buffer_size: 65536
+  points: [raw_mic, reference, processor_input, processor_output, output]
+
+button:
+  - platform: template
+    name: "Start audio capture"
+    entity_category: diagnostic
+    on_press:
+      - esp_audio_capture.start: audio_capture
+  - platform: template
+    name: "Stop audio capture"
+    entity_category: diagnostic
+    on_press:
+      - esp_audio_capture.stop: audio_capture

@@ -24,14 +24,14 @@ The current stable release is `v2.0.0`, the first stable release of the
 48 kHz firmware. See the [changelog](CHANGELOG.md) for features, upgrade
 guidance and release history.
 
-The documentation on `main` covers stable firmware. The `dev` branch may
-include features that are still in development. Choose the guides for your
-installed version:
+This checkout documents v2.1.0-beta.2. The documentation on `main` covers
+stable firmware; `dev` covers the latest beta, including the next beta before
+publication. Choose the guides for your installed version:
 
 | Firmware | Release | Documentation |
 |---|---|---|
 | Stable | [v2.0.0](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.0.0) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.0.0/README.md#documentation-and-support) |
-| Public beta | [v2.1.0-beta.1](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.1) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.1/README.md#documentation-and-support) |
+| Public beta | [v2.1.0-beta.2](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.2) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.2/README.md#documentation-and-support) |
 
 Betas use fixed release tags from `dev`. There is no separate beta branch.
 We merge tested changes into `main` for stable releases.
@@ -58,7 +58,7 @@ enabled in Home Assistant.
 The [installation guide](docs/INSTALLATION.md) covers first-flash setup,
 Wi-Fi provisioning, channel selection and recovery. It also explains how to
 build from the complete `waveshare-va.yaml` if you want to modify the firmware
-or add diagnostic packages. Source builds require ESPHome 2026.9.1 or newer,
+or add diagnostic packages. Source builds require ESPHome 2026.10.0 or newer,
 ESP-IDF and a host with enough memory for the audio stack and wake-word models.
 
 ## Features
@@ -144,10 +144,11 @@ You  ──▶  Waveshare ESP32-S3  ──▶  Home Assistant Assist
          (wake word + audio)      (STT / LLM / TTS)
 ```
 
-This firmware pins Audio Stack v2026.10.2 and ESP-SR 2.5.5. Rate conversion and
-speech processing add build time and memory requirements. Audio buffers and
-media-decoder task stacks use PSRAM; DMA and latency-sensitive task stacks use
-internal RAM. See the
+v2.1.0-beta.2 uses Audio Stack v2026.11.0-dev, which pins ESP-SR 2.6.0.
+ESPHome 2026.10.0 selects ESP-IDF 5.5.6 as its recommended framework. Rate
+conversion and speech processing add build time and memory requirements. Audio
+buffers and media-decoder task stacks use PSRAM; DMA and latency-sensitive
+task stacks use internal RAM. See the
 [hardware reference](docs/HARDWARE.md#shared-full-duplex-bus) for the slot map,
 automatic DMA geometry, measured memory use and pin assignments.
 

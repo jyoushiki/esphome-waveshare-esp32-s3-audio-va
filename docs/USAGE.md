@@ -1,21 +1,20 @@
 # Using the voice assistant
 
-This guide describes the controls and Home Assistant entities exposed by this
-firmware. Names below are shown without the device-friendly-name prefix that
+This guide describes the controls and Home Assistant entities in
+v2.1.0-beta.2. Names below are shown without the device-friendly-name prefix that
 Home Assistant may add.
 
 To find this guide for your installed version, open your channel's
 documentation link in the browser installer and follow the README's links.
 Those links stay on the same release. Guides on `main` cover stable firmware;
-`dev` may describe unreleased controls.
+`dev` covers the latest beta, including the next beta before publication.
 
 ## Sendspin beta
 
-The development firmware includes a Sendspin music source alongside HTTP
-playback. Use a Sendspin-capable server, such as Music Assistant, whose
-Sendspin player provider is built in. Discovery needs mDNS on the local
-network, and TCP port
-8928 must be reachable between the board and server. See the
+The firmware includes a Sendspin music source alongside HTTP playback. Use a
+Sendspin-capable server, such as Music Assistant, whose Sendspin player provider
+is built in. Discovery needs mDNS on the local network, and TCP port 8928 must
+be reachable between the board and server. See the
 [ESPHome Sendspin documentation](https://esphome.io/components/sendspin/).
 
 Music Assistant can merge the board's Home Assistant and Sendspin protocols
@@ -25,16 +24,29 @@ The protocol badges indicate available methods; the **Audio Pipeline** view
 shows which one is active. See
 [Music Assistant player settings](https://www.music-assistant.io/settings/individual-player/).
 
-The ESPHome 2026.9.1 Sendspin client uses legacy, unencrypted transport and
-does not support encrypted pairing. A Music Assistant message saying pairing
-is unavailable is expected for this build. Playback depends on its
-**Allow legacy clients** provider setting, which is currently enabled by
-default. Music Assistant describes that compatibility option as temporary;
-future server versions may require updated client support. See
-[Music Assistant Sendspin settings](https://www.music-assistant.io/player-support/sendspin/).
+Sendspin uses ESPHome 2026.10.0 and requires Music Assistant **2.10.7 or
+2.11.0b4 or newer**. Update the server before
+installing this firmware; older servers cannot connect. All Sendspin
+connections are encrypted.
 
-The existing Home Assistant media player continues to handle HTTP music,
-Assist replies and local sounds. Sendspin music uses that same player and
+To pair, open the player's **Setup** in Music Assistant and read **Sendspin
+Pairing Code** on the board's Home Assistant device page. Enter that temporary
+six-digit code in Music Assistant. Pairing survives ordinary reboots.
+**Sendspin Confirm Pairing** allows a new attempt if repeated incorrect codes
+have blocked pairing; **Sendspin Cancel Pairing** cancels a pending attempt.
+A normal dynamic-code attempt does not need confirmation on the board.
+
+**Sendspin Unpaired Access** is on by default and remembers its setting across
+reboots. While it is on, unpaired servers on the network can play. Turn it off
+after pairing to allow playback only from paired servers. New servers can
+still connect to pair using the pairing-code sensor. All connections remain
+encrypted in either state. See the [ESPHome pairing documentation](https://esphome.io/components/sendspin/#pairing).
+
+See [Music Assistant Sendspin settings](https://www.music-assistant.io/player-support/sendspin/)
+for server configuration.
+
+The Home Assistant media player handles HTTP music, Assist replies and local
+sounds. Sendspin music uses that same player and
 speaker pipeline; only one music source plays at a time. Starting HTTP music
 replaces Sendspin music on this board, and a Sendspin stream can replace HTTP
 music. Announcements use their separate pipeline and duck the local music.
@@ -45,16 +57,17 @@ members can pause or resume too. Stopping media on the board releases its
 Sendspin playback rather than sending a group-wide stop. Use the server for
 group controls. No additional Sendspin group media-player entity is exposed.
 
-Sendspin is experimental in ESPHome 2026.9.1. This firmware uses its default
-48 kHz FLAC/Opus/PCM preferences and 1 MB audio buffer, with playback and hub
+ESPHome marks its Sendspin component as experimental because the protocol is
+not yet finalized. It uses the default 48 kHz FLAC/Opus/PCM preferences and
+1 MB audio buffer, with playback and hub
 server task stacks in PSRAM. The mono HTTP preference does not constrain
 Sendspin's codec/channel negotiation; stereo Sendspin streams are downmixed
-by the existing mono speaker pipeline.
+by the mono speaker pipeline.
 
-Sendspin selects ESPHome's high-performance lwIP and Wi-Fi settings
-automatically. Source builds no longer override `network.enable_high_performance`
-to `false`. These settings trade additional memory for streaming throughput;
-measure with Sendspin connected and playing when assessing available memory.
+Sendspin enables `network.enable_high_performance` automatically, selecting
+ESPHome's high-performance lwIP and Wi-Fi settings. These settings trade
+additional memory for streaming throughput; measure with Sendspin connected
+and playing when assessing available memory.
 
 For beta testing, check discovery, individual and grouped playback, pause and
 resume from Key 2, volume and mute from both the board and server, and recovery
@@ -80,6 +93,9 @@ not establish synchronization accuracy.
 Changing volume briefly turns the seven LEDs into a blue level bar. The bar
 starts beside one edge of the USB-C connector and fills around the ring towards
 the other edge.
+
+Changing volume keeps the media player muted if it was already muted. Use the player's unmute control to resume sound. A requested
+volume of zero is silent even when a minimum playback volume is configured.
 
 Muting through Boot and changing the `Microphone Mute` entity in Home Assistant
 control the same persisted state. A solid red ring indicates that every

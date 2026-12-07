@@ -35,9 +35,9 @@ enable **Beta firmware**. Leave only the beta entity enabled: the updater tests
 version equality rather than semantic ordering, so enabling both channels can
 make an older stable release appear as an available update.
 
-## v2.1.0 beta focus
+## v2.1.0-beta.2 focus
 
-The v2.1.0 betas test the HTTP/embedded audio-source migration, experimental
+v2.1.0-beta.2 tests the HTTP/embedded audio-source migration, experimental
 Sendspin playback, night mode and the option to hide timer-countdown lighting.
 Run these checks along with the basic test below:
 
@@ -54,9 +54,34 @@ Run these checks along with the basic test below:
 
 Music Assistant may expose Home Assistant and Sendspin as two protocols of one
 player. Protocol badges alone do not confirm which transport is playing. See
-[Sendspin setup](USAGE.md#sendspin-beta), including the legacy-client setting
-required by this ESPHome version. Once playback works on one board, test
+[Sendspin setup](USAGE.md#sendspin-beta) for the server requirements and pairing
+steps for your firmware version. Once playback works on one board, test
 grouped Sendspin playback and synchronization too.
+
+v2.1.0-beta.2 updates to ESPHome 2026.10.0 and Audio Stack v2026.11.0-dev.
+Also check the following:
+
+- Update Music Assistant to 2.10.7 or 2.11.0b4 or newer before testing Sendspin.
+- Pair using the temporary Sendspin Pairing Code in Home Assistant, then check
+  reconnection after restarting the board and server. Confirm and cancel a
+  pending attempt using the pairing buttons.
+- Turn Sendspin Unpaired Access off after pairing. Check that the paired
+  server can still play, an unpaired server cannot play, and a new server can
+  still pair. Reboot and check that the switch remains off.
+- Repeat music stop/start and HTTP/Sendspin switching. Try 16 kHz announcements
+  over 48 kHz music, then check that playback resumes without a stuck player.
+- Check that volume zero is silent and changing volume while muted keeps the
+  player muted. Explicitly unmute afterwards.
+- Check cold-start chimes, wake words, speech capture, microphone privacy and
+  amplifier shutdown. The preview changes AFE delivery and hardware startup.
+- Repeat the resource measurements during encrypted Sendspin playback and
+  Assist, then after stopping playback.
+
+For level calibration, the optional [stage capture and analog gain
+packages](DIAGNOSTICS.md#record-audio-stages-as-wav-files) can compare both
+microphones, the processor reference and audio before/after AFE and post-AFE
+gain. Keep the normal dual-microphone BSS configuration while establishing a
+baseline. Capture is not enabled in the precompiled firmware.
 
 ## Basic test
 

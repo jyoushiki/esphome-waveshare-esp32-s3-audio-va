@@ -1,0 +1,11 @@
+# Optional calibration controls. First use inherits the codec's configured
+# gains; saved diagnostic settings take precedence on subsequent boots.
+number:
+  - platform: esp_audio_stack
+    esp_audio_stack_id: audio_stack
+    input_pga:
+      id: diagnostic_mic_pga
+      name: "Microphone analog gain"
+    reference_pga:
+      id: diagnostic_reference_pga
+      name: "Reference analog gain"

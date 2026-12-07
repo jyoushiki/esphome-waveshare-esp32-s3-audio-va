@@ -87,9 +87,8 @@ esphome:
   # on multiple boards. Dashboard full-config import replaces this with the
   # adopted device name and disables the suffix in the materialized YAML.
   name_add_mac_suffix: true
-  # The pinned Audio Stack release requires ESPHome's 2026.9 audio and
-  # PSRAM-DMA foundations.
-  min_version: 2026.9.1
+  # The pinned Audio Stack preview uses ESPHome's 2026.10 audio contracts.
+  min_version: 2026.10.0
   on_boot:
     # Publish a "no timer" placeholder and paint the ring as early as we can, so
     # the device shows life while Wi-Fi/API are still coming up.
@@ -128,10 +127,7 @@ esp32:
   framework:
     type: esp-idf
     version: recommended
-    # Keep source builds reproducible. ESP-SR 2.5.5 fixes the NSNet3 memory
-    # regression that caused 2.5.4 to be withdrawn.
-    components:
-      - espressif/esp-sr==2.5.5
+    # Audio Stack pins ESP-SR 2.6.0; avoid a second dependency override here.
     advanced:
       compiler_optimization: PERF
     sdkconfig_options:
@@ -160,10 +156,9 @@ psram:
   ignore_not_found: false
 
 # Full-duplex TDM ownership plus Espressif's software Audio Front End. This
-# pinned upstream release incorporates the sparse TDM transport validated on
-# this board and remains compatible with the pinned ESP-SR release above.
+# preview retains sparse TDM and updates AFE callbacks and audio lifecycle.
 external_components:
-  - source: github://n-IA-hane/esphome-audio-stack@v2026.10.2
+  - source: github://n-IA-hane/esphome-audio-stack@v2026.11.0-dev
     components: [esp_audio_stack, esp_afe]
 
 wifi:
@@ -1297,6 +1292,13 @@ select:
     name: Logger Level
     disabled_by_default: true
 switch:
+  - platform: sendspin
+    id: sendspin_unpaired_access
+    sendspin_id: sendspin_hub
+    type: unpaired_access
+    name: "Sendspin Unpaired Access"
+    restore_mode: RESTORE_DEFAULT_ON
+
   # Live AEC control inside the active AFE. Disabling it leaves dual-mic BSS and
   # post-AFE AGC running, so this entity controls only what its name says.
   - platform: esp_afe
@@ -1589,12 +1591,28 @@ sensor:
     accuracy_decimals: 0
 
 text_sensor:
+  - platform: sendspin
+    id: sendspin_pairing_code
+    sendspin_id: sendspin_hub
+    type: pairing_code
+    name: "Sendspin Pairing Code"
+    entity_category: diagnostic
   - platform: template
     id: next_timer_name
     name: "Next timer name"
     icon: "mdi:timer"
     update_interval: never
 button:
+  - platform: template
+    name: "Sendspin Confirm Pairing"
+    entity_category: config
+    on_press:
+      - sendspin.confirm_pairing_window: sendspin_hub
+  - platform: template
+    name: "Sendspin Cancel Pairing"
+    entity_category: config
+    on_press:
+      - sendspin.cancel_pairing_window: sendspin_hub
   - platform: factory_reset
     id: factory_reset_button
     name: "Factory Reset"
