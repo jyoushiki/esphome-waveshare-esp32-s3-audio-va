@@ -2,10 +2,10 @@
 
 ## [2.1.0-beta.2] - Unreleased
 
-- Require ESPHome 2026.10.0 and use it for release builds. Its recommended
-  ESP-IDF version is 5.5.6.
-- Update Audio Stack to v2026.11.0-dev. It selects ESP-SR 2.6.0,
-  GMF AI Audio 1.1.1 and Audio Effects 1.4.3. Remove our older ESP-SR override.
+- Require ESPHome 2026.11.0 and build releases with 2026.11.2.
+- Update Audio Stack to v2026.12.0. It uses ESP-SR 2.6.0, ESP-DL 3.3.15,
+  official GMF AI Audio 1.1.2 and Audio Effects 1.4.4. Remove our older
+  ESP-SR override.
 - Adopt encrypted Sendspin 0.9.3 connections. Music Assistant must be updated
   to 2.10.7 or 2.11.0b4 or newer before upgrading the board.
 - Add a temporary Sendspin Pairing Code sensor and confirm/cancel buttons.
@@ -15,7 +15,10 @@
 - Keep media-player mute active when volume changes. A requested volume of
   zero is silent, including when a minimum playback volume is configured.
 - Include upstream audio stop/restart and partial-write fixes, direct AFE
-  manager callbacks and asynchronous codec/I²S startup.
+  manager callbacks, asynchronous codec/I²S startup and fixes for DMA
+  completion and writes crossing playback sessions.
+- Document Home Assistant 2026.12 timer lists for viewing and controlling
+  satellite timers from dashboards and automations.
 - Add optional diagnostic packages for bounded multistage WAV capture and
   live microphone/reference analog gain controls. Normal firmware keeps its
   fixed gains and separate dual-microphone AFE/BSS inputs.

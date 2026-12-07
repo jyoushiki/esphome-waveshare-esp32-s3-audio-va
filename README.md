@@ -58,7 +58,7 @@ enabled in Home Assistant.
 The [installation guide](docs/INSTALLATION.md) covers first-flash setup,
 Wi-Fi provisioning, channel selection and recovery. It also explains how to
 build from the complete `waveshare-va.yaml` if you want to modify the firmware
-or add diagnostic packages. Source builds require ESPHome 2026.10.0 or newer,
+or add diagnostic packages. Source builds require ESPHome 2026.11.0 or newer,
 ESP-IDF and a host with enough memory for the audio stack and wake-word models.
 
 ## Features
@@ -144,10 +144,10 @@ You  ──▶  Waveshare ESP32-S3  ──▶  Home Assistant Assist
          (wake word + audio)      (STT / LLM / TTS)
 ```
 
-v2.1.0-beta.2 uses Audio Stack v2026.11.0-dev, which pins ESP-SR 2.6.0.
-ESPHome 2026.10.0 selects ESP-IDF 5.5.6 as its recommended framework. Rate
-conversion and speech processing add build time and memory requirements. Audio
-buffers and media-decoder task stacks use PSRAM; DMA and latency-sensitive
+v2.1.0-beta.2 uses Audio Stack v2026.12.0, which pins ESP-SR 2.6.0.
+Release builds use ESPHome 2026.11.2. Rate conversion and speech processing
+add build time and memory requirements. Audio buffers and media-decoder task
+stacks use PSRAM; DMA and latency-sensitive
 task stacks use internal RAM. See the
 [hardware reference](docs/HARDWARE.md#shared-full-duplex-bus) for the slot map,
 automatic DMA geometry, measured memory use and pin assignments.

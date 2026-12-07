@@ -24,7 +24,7 @@ The protocol badges indicate available methods; the **Audio Pipeline** view
 shows which one is active. See
 [Music Assistant player settings](https://www.music-assistant.io/settings/individual-player/).
 
-Sendspin uses ESPHome 2026.10.0 and requires Music Assistant **2.10.7 or
+Sendspin uses ESPHome 2026.11.2 and requires Music Assistant **2.10.7 or
 2.11.0b4 or newer**. Update the server before
 installing this firmware; older servers cannot connect. All Sendspin
 connections are encrypted.
@@ -262,8 +262,13 @@ announcement ducks ongoing music, and starting Assist ducks music more strongly
 while the microphone is being captured. Music resumes its previous level when
 the interaction finishes.
 
-Voice timers are managed by the Assist pipeline. When a timer finishes, its
-sound repeats until stopped or until the 15-minute safety timeout expires.
+Home Assistant manages voice timers. On Home Assistant 2026.12 or newer, add
+the satellite's [Timer list card](https://www.home-assistant.io/integrations/timer_list/)
+to view, create, pause, resume, extend or cancel its timers. Restarting Home
+Assistant or reloading the ESPHome integration clears active and paused timers.
+
+When a timer finishes, its sound repeats until stopped or until the 15-minute
+safety timeout expires.
 Saying an enabled wake word while the timer is ringing stops it instead of
 starting a new Assist request.
 

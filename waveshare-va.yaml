@@ -87,8 +87,8 @@ esphome:
   # on multiple boards. Dashboard full-config import replaces this with the
   # adopted device name and disables the suffix in the materialized YAML.
   name_add_mac_suffix: true
-  # The pinned Audio Stack preview uses ESPHome's 2026.10 audio contracts.
-  min_version: 2026.10.0
+  # The pinned Audio Stack requires ESPHome's 2026.11 microphone callback.
+  min_version: 2026.11.0
   on_boot:
     # Publish a "no timer" placeholder and paint the ring as early as we can, so
     # the device shows life while Wi-Fi/API are still coming up.
@@ -156,9 +156,9 @@ psram:
   ignore_not_found: false
 
 # Full-duplex TDM ownership plus Espressif's software Audio Front End. This
-# preview retains sparse TDM and updates AFE callbacks and audio lifecycle.
+# stack retains sparse TDM and updates AFE callbacks and audio lifecycle.
 external_components:
-  - source: github://n-IA-hane/esphome-audio-stack@v2026.11.0-dev
+  - source: github://n-IA-hane/esphome-audio-stack@v2026.12.0
     components: [esp_audio_stack, esp_afe]
 
 wifi:

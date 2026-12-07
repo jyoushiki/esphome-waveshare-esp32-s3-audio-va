@@ -51,6 +51,7 @@ Run these checks along with the basic test below:
 | Effect changes after night pulses | Cancel ringing, then use volume and privacy controls; brightness is appropriate for the current mode |
 | Quiet chimes | Night mode suppresses wake and ready chimes; replies and ringing remain audible; turning night mode off restores normal chime behavior |
 | Countdown visibility | Disable Timer countdown on ring; sensors continue counting, the countdown hides, and ringing still sounds and lights the ring |
+| Home Assistant 2026.12 timer list | Create two timers, one by voice and one from the dashboard. Pause the closest timer and check that the ring and Next timer entities switch to the other one. Resume, extend and cancel from the dashboard, then let a timer expire and silence the board as usual |
 
 Music Assistant may expose Home Assistant and Sendspin as two protocols of one
 player. Protocol badges alone do not confirm which transport is playing. See
@@ -58,7 +59,7 @@ player. Protocol badges alone do not confirm which transport is playing. See
 steps for your firmware version. Once playback works on one board, test
 grouped Sendspin playback and synchronization too.
 
-v2.1.0-beta.2 updates to ESPHome 2026.10.0 and Audio Stack v2026.11.0-dev.
+v2.1.0-beta.2 updates to ESPHome 2026.11.2 and Audio Stack v2026.12.0.
 Also check the following:
 
 - Update Music Assistant to 2.10.7 or 2.11.0b4 or newer before testing Sendspin.
@@ -73,7 +74,7 @@ Also check the following:
 - Check that volume zero is silent and changing volume while muted keeps the
   player muted. Explicitly unmute afterwards.
 - Check cold-start chimes, wake words, speech capture, microphone privacy and
-  amplifier shutdown. The preview changes AFE delivery and hardware startup.
+  amplifier shutdown.
 - Repeat the resource measurements during encrypted Sendspin playback and
   Assist, then after stopping playback.
 

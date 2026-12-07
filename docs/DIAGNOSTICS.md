@@ -13,7 +13,7 @@ the board.
 
 ## Record audio stages as WAV files
 
-v2.1.0-beta.2 uses Audio Stack v2026.11.0-dev. Its optional capture component
+v2.1.0-beta.2 uses Audio Stack v2026.12.0. Its optional capture component
 records the existing audio path without opening a second I²S reader. Add the
 capture package and receiver address to your local wrapper:
 
@@ -28,7 +28,7 @@ packages:
 Get the receiver from the same upstream tag and start it on that computer:
 
 ```sh
-curl -fL https://raw.githubusercontent.com/n-IA-hane/esphome-audio-stack/v2026.11.0-dev/tools/capture_audio.py -o /tmp/audio-stack-capture.py
+curl -fL https://raw.githubusercontent.com/n-IA-hane/esphome-audio-stack/v2026.12.0/tools/capture_audio.py -o /tmp/audio-stack-capture.py
 python3 /tmp/audio-stack-capture.py .esphome/audio-captures/board-01 --port 19091
 ```
 
@@ -55,6 +55,14 @@ AGC are not exposed separately.
 Inspect the manifest for dropped records and zero-filled gaps before comparing
 levels. Each stage has its own timeline; simultaneous capture does not promise
 sample-accurate alignment between raw input and asynchronous AFE output.
+
+Run the receiver in offline analysis mode to compare channel peaks, RMS levels,
+samples at the PCM limits and capture coverage. The analysis excludes
+zero-filled gaps from level measurements.
+
+```sh
+python3 /tmp/audio-stack-capture.py .esphome/audio-captures/board-01 --analyze
+```
 
 Capture uses a 64 KiB queue that prefers PSRAM and a temporary socket task.
 A slow receiver can lose diagnostic records. Queue drops do not mean that
