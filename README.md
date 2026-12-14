@@ -31,7 +31,7 @@ installed version:
 | Firmware | Release | Documentation |
 |---|---|---|
 | Stable | [v2.0.0](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.0.0) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.0.0/README.md#documentation-and-support) |
-| Public beta | [v2.1.0-beta.1](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.1) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.1/README.md#documentation-and-support) |
+| Public beta | [v2.1.0-beta.2](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.2) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.2/README.md#documentation-and-support) |
 
 Betas use fixed release tags from `dev`. There is no separate beta branch.
 We merge tested changes into `main` for stable releases.
