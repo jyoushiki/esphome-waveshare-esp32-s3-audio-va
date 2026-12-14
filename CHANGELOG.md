@@ -22,6 +22,9 @@
 - Add optional diagnostic packages for bounded multistage WAV capture and
   live microphone/reference analog gain controls. Normal firmware keeps its
   fixed gains and separate dual-microphone AFE/BSS inputs.
+- Raise the default ES7210 microphone gain to 34.5 dB after measuring raw
+  microphone headroom during loud speech and full-volume playback. The
+  playback reference stays at 30 dB.
 
 ## [2.1.0-beta.1] - 2026-10-16
 

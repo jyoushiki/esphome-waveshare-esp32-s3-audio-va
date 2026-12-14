@@ -86,16 +86,19 @@ packages:
 
 **Microphone analog gain** changes the ES7210 microphone ADC gains, excluding
 its configured reference channel. **Reference analog gain** changes physical
-ADC channel 2, which this board routes to TDM slot 1. Both start from the
-configured 30 dB unless a saved diagnostic setting exists, and remember changes
-across reboots and codec reopening.
+ADC channel 2, which this board routes to TDM slot 1. The controls start from
+the configured defaults of 34.5 dB for the microphones and 30 dB for the
+reference unless saved diagnostic settings exist. Changes persist across
+reboots and codec reopening.
 
 These controls act before AFE. The normal **Mic gain (post-AFE)** control acts
 afterwards and cannot undo ADC clipping. Record the current settings before
 changing them; adjusting microphone and reference gains independently changes
 the levels seen by the echo canceller. Compare speech only, music only and
-speech over the same music at the same playback volume. Restore both analog
-gains to 30 dB when returning to the baseline configuration.
+speech over the same music at the same playback volume. Use the raw
+microphone streams to check ADC headroom. The processed output also reflects
+the effects of AFE and automatic gain. Restore the configured analog gains
+when returning to the default configuration.
 
 Removing the package returns analog gains to the fixed YAML configuration on
 the next firmware boot. Re-enabling it can restore its saved diagnostic values.
