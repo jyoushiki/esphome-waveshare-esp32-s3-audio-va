@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.1.0-beta.2] - Unreleased
+## [2.1.0-beta.2] - 2026-12-14
 
 - Require ESPHome 2026.11.0 and build releases with 2026.11.3, which includes
   the Device Builder security update.
