@@ -59,7 +59,7 @@ player. Protocol badges alone do not confirm which transport is playing. See
 steps for your firmware version. Once playback works on one board, test
 grouped Sendspin playback and synchronization too.
 
-v2.1.0-beta.2 updates to ESPHome 2026.11.2 and Audio Stack v2026.12.0.
+v2.1.0-beta.2 uses ESPHome 2026.11.3 for release builds and Audio Stack v2026.12.0.
 Also check the following:
 
 - Update Music Assistant to 2.10.7 or 2.11.0b4 or newer before testing Sendspin.

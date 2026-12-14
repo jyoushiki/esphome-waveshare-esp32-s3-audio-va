@@ -145,7 +145,7 @@ You  ──▶  Waveshare ESP32-S3  ──▶  Home Assistant Assist
 ```
 
 v2.1.0-beta.2 uses Audio Stack v2026.12.0, which pins ESP-SR 2.6.0.
-Release builds use ESPHome 2026.11.2. Rate conversion and speech processing
+Release builds use ESPHome 2026.11.3. Rate conversion and speech processing
 add build time and memory requirements. Audio buffers and media-decoder task
 stacks use PSRAM; DMA and latency-sensitive
 task stacks use internal RAM. See the

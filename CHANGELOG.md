@@ -2,7 +2,8 @@
 
 ## [2.1.0-beta.2] - Unreleased
 
-- Require ESPHome 2026.11.0 and build releases with 2026.11.2.
+- Require ESPHome 2026.11.0 and build releases with 2026.11.3, which includes
+  the Device Builder security update.
 - Update Audio Stack to v2026.12.0. It uses ESP-SR 2.6.0, ESP-DL 3.3.15,
   official GMF AI Audio 1.1.2 and Audio Effects 1.4.4. Remove our older
   ESP-SR override.

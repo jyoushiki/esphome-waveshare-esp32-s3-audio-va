@@ -24,10 +24,9 @@ The protocol badges indicate available methods; the **Audio Pipeline** view
 shows which one is active. See
 [Music Assistant player settings](https://www.music-assistant.io/settings/individual-player/).
 
-Sendspin uses ESPHome 2026.11.2 and requires Music Assistant **2.10.7 or
-2.11.0b4 or newer**. Update the server before
-installing this firmware; older servers cannot connect. All Sendspin
-connections are encrypted.
+Beta.2 is built with ESPHome 2026.11.3. Sendspin requires Music Assistant
+**2.10.7 or 2.11.0b4 or newer**. Update the server before installing this
+firmware. All Sendspin connections are encrypted.
 
 To pair, open the player's **Setup** in Music Assistant and read **Sendspin
 Pairing Code** on the board's Home Assistant device page. Enter that temporary
