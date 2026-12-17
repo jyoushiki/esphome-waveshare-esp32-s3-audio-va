@@ -1,7 +1,7 @@
 # Using the voice assistant
 
 This guide describes the controls and Home Assistant entities in
-v2.1.0-beta.2. Names below are shown without the device-friendly-name prefix that
+v2.2.0-beta.1. Names below are shown without the device-friendly-name prefix that
 Home Assistant may add.
 
 To find this guide for your installed version, open your channel's
@@ -24,7 +24,7 @@ The protocol badges indicate available methods; the **Audio Pipeline** view
 shows which one is active. See
 [Music Assistant player settings](https://www.music-assistant.io/settings/individual-player/).
 
-Beta.2 is built with ESPHome 2026.11.3. Sendspin requires Music Assistant
+This beta is built with ESPHome 2026.12.0. Sendspin requires Music Assistant
 **2.10.7 or 2.11.0b4 or newer**. Update the server before installing this
 firmware. All Sendspin connections are encrypted.
 
@@ -115,9 +115,8 @@ Four on-device models are installed:
 - Hey Mycroft
 
 All four models are available. **OK Nabu** is enabled by default on a fresh
-installation. Home Assistant exposes a switch for each model so that the
-alternatives can be enabled or disabled without rebuilding. Their enabled
-states are stored in flash and restored after reboot.
+installation. Use Home Assistant's **Wake word** controls to choose among the
+built-in models. The selection is restored after reboot.
 
 Enabling more models makes more phrases available, but also gives the detector
 more opportunities for a false activation. Start with one model while checking
@@ -133,9 +132,10 @@ the installation.
   speaker.
 - **Very sensitive** is most permissive and may respond at greater distance, at
   the cost of more false activations.
-- **Custom** is selected automatically when one of the disabled-by-default
-  per-model probability-cutoff entities is changed. It is intended for expert
-  per-device tuning rather than normal setup.
+- **Custom** is selected automatically when a bundled model's probability
+  cutoff is changed or a custom model is activated. While a custom model is
+  active, the selector shows **Custom**. A preset chosen during that time
+  takes effect when the selected wake word returns to a bundled model.
 
 The presets use different cutoffs for each model because the same numerical
 threshold does not give them equivalent behaviour. The Least sensitive values
@@ -145,13 +145,64 @@ the benchmark measures their false-accept rates and recall for comparison.
 The full method and machine-readable results are in
 [Wake-word sensitivity validation](WAKE_WORD_VALIDATION.md).
 
+### Load a custom wake word
+
+Use Home Assistant to load microWakeWord v2 models by URL on precompiled or
+source-built firmware. All eight custom wake word entities are disabled by
+default. In Home Assistant, open **Settings → Devices & services → Entities**,
+filter by your Waveshare device, and select **Disabled** under **Status**. Open
+an entity's settings, turn on **Enabled**, and select **Update**. The device page also has
+a link to its disabled entities. [Enable entities in Home Assistant](https://www.home-assistant.io/docs/configuration/customizing-entities/#disabling-or-enabling-an-entity)
+
+Home Assistant keeps the enablement choices for entities it already knows
+about when you update the firmware.
+
+Enable these entities to load and select a model:
+
+- **Custom wake word name**
+- **Custom wake word manifest URL**
+- **Load custom wake word**
+- **Custom wake word model**
+- **Custom wake word status**
+- **Saved custom wake words**
+
+Enable **Custom wake word probability cutoff** and **Reset custom wake word
+sensitivity** if you want to tune the model.
+
+1. Get the direct HTTP or HTTPS URL of the microWakeWord v2 JSON manifest. For
+   GitHub, use the file's **Raw** URL, for example
+   `https://raw.githubusercontent.com/OWNER/REPO/main/models/my_model.json`.
+   Keep the `.tflite` file named in the manifest's `model` field in the same
+   directory. The board must be able to download both files directly.
+2. Enter a label in **Custom wake word name** and paste the manifest URL into
+   **Custom wake word manifest URL**.
+3. If you want only the custom phrase to trigger Assist, set the device's
+   **Wake word** selector to **No wake word** before activating the custom
+   model. Loading a custom model leaves any selected built-in model enabled.
+4. Press **Load custom wake word**, then check **Custom wake word status**.
+   Wait for `Active: <model name>` before testing the phrase. **Saved custom
+   wake words** lists the model names and their slot numbers. If the status
+   reports an error, check the download before testing. [Troubleshoot a custom model](TROUBLESHOOTING.md#a-custom-model-does-not-load)
+
+You can save up to four custom models and use one at a time. Pick its slot in
+**Custom wake word model**, or choose **Disabled** to turn off custom detection
+while keeping the saved entries. If you clear **Wake word** after loading a
+custom model, select its slot again and check **Custom wake word status**.
+On restart, the board downloads the selected model again once the network is
+available. Keep both files available at their original URLs.
+
+**Custom wake word probability cutoff** starts at the model's manifest value
+and remembers adjustments per model. The field uses percentages in steps of
+0.4 percentage points. **Reset custom wake word sensitivity** reapplies the
+manifest value. Home Assistant automations can use the enabled entities too.
+
 ## Everyday Home Assistant controls
 
 | Entity | Purpose | Remembered after reboot? |
 |---|---|---|
 | Microphone Mute | Supplies silence to every microphone consumer, including the local wake-word detector | Yes |
 | Mic gain (post-AFE) | Applies gain after AEC and dual-mic processing; defaults to 0 dB on first boot | Yes |
-| Wake word sensitivity | Selects the probability thresholds used by all wake-word models | Yes |
+| Wake word sensitivity | Selects the probability thresholds used by the four bundled wake-word models | Yes |
 | Wake sound | Enables the short acknowledgement chime before Assist capture | Yes |
 | Boot sound | Enables the one-shot ready sound after connecting to Home Assistant | Yes |
 | LED Ring Brightness | Sets the brightness used by firmware-controlled ring states | Yes |
@@ -217,7 +268,7 @@ device's entity list only for troubleshooting or expert tuning:
 |---|---|---|
 | Echo cancellation | On | Disables only AEC; dual-mic speech enhancement and post-AFE AGC remain active |
 | AFE processing | On | Bypasses the complete processed path for an A/B comparison with converted raw microphone audio |
-| Per-model probability cutoff (four entities) | Model-specific | Sets an exact threshold and changes Wake word sensitivity to Custom |
+| Per-model probability cutoff (four entities) | Model-specific | Sets a threshold and changes Wake word sensitivity to Custom |
 | Logger Level | Build default | Changes runtime logging verbosity |
 | Restart | — | Reboots the ESPHome device |
 
@@ -230,10 +281,13 @@ and are not exposed for normal control. The amplifier follows audio ownership
 automatically; manually controlling it would make the hardware state disagree
 with the playback pipeline.
 
-Custom probability cutoffs are limited to `1/255` through `254/255`
-(approximately 0.00392–0.99608). Zero prevents the detector from rearming;
-`255/255` prevents detection. A saved zero from earlier firmware is corrected
-to `1/255` when Custom settings are applied.
+The cutoff fields use percentages in steps of 0.4 percentage points. For
+example, enter `80` for 80%. The firmware applies the nearest detector level
+(`204/255` in that example). Manual adjustments are limited to `1/255` through
+`254/255` so the detector can rearm and trigger. Presets and manifest defaults
+keep their exact detector levels and are displayed to the nearest 0.4
+percentage points. In Home Assistant automations, pass a percentage such as
+`80` to `number.set_value` for these entities.
 
 ## LED ring states
 

@@ -35,6 +35,17 @@ enable **Beta firmware**. Leave only the beta entity enabled: the updater tests
 version equality rather than semantic ordering, so enabling both channels can
 make an older stable release appear as an available update.
 
+## v2.2.0-beta.1 focus
+
+When Home Assistant first discovers the board, the custom wake word entities
+should appear in the disabled entity list. Enable them and use Home Assistant to
+load a microWakeWord v2 model by URL. Check that **Custom wake word status**
+shows `Active: <model name>` before testing the phrase. To test custom-only
+detection, set **Wake word** to **No wake word** before selecting the custom
+slot. After a reboot, check the status, slot and cutoff again. Then select
+**Disabled** in **Custom wake word model** and check that the model remains in
+**Saved custom wake words**. [Custom wake word setup](USAGE.md#load-a-custom-wake-word)
+
 ## v2.1.0-beta.2 focus
 
 v2.1.0-beta.2 tests the HTTP/embedded audio-source migration, experimental
@@ -188,7 +199,7 @@ These tests are useful but not required for every tester:
   creates the complete editable YAML rather than a remote package wrapper.
   Taking control alone must not alter the running precompiled firmware; an
   actual source build still requires a host with sufficient memory.
-  For the v2.1.0 beta, replace the imported stable configuration with the
+  For v2.2.0-beta.1, replace the imported stable configuration with the
   pre-release's attached YAML before compiling, as described in
   [source preparation](INSTALLATION.md#2-prepare-the-editable-device-file).
 

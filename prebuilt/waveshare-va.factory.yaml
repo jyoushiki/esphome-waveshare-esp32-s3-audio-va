@@ -18,9 +18,6 @@ dashboard_import:
 # Precompiled installations can update themselves without requiring ESPHome or
 # enough host memory to rebuild this firmware. GitHub Pages avoids the long
 # redirects used by GitHub release download URLs.
-http_request:
-  verify_ssl: true
-
 ota:
   - platform: http_request
     id: ota_http_request

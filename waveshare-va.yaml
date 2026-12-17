@@ -79,6 +79,8 @@ substitutions:
   # Immutable revision used for wake-word/VAD manifests and their relative
   # TFLite model files.
   mww_models_ref: 05b65922cc433c9df13e98e32a7fe520758c837e
+  # Checked out by Device Builder. Local builds can use a separate checkout.
+  wake_word_components_source: github://jyoushiki/esphome_voice_components@0ddb810c1dec8cfb24d6e3f73e5845f8aeba3ad8
 
 esphome:
   name: ${name}
@@ -87,8 +89,7 @@ esphome:
   # on multiple boards. Dashboard full-config import replaces this with the
   # adopted device name and disables the suffix in the materialized YAML.
   name_add_mac_suffix: true
-  # The pinned Audio Stack requires ESPHome's 2026.11 microphone callback.
-  min_version: 2026.11.0
+  min_version: 2026.12.0
   on_boot:
     # Publish a "no timer" placeholder and paint the ring as early as we can, so
     # the device shows life while Wi-Fi/API are still coming up.
@@ -160,6 +161,20 @@ psram:
 external_components:
   - source: github://n-IA-hane/esphome-audio-stack@v2026.12.0
     components: [esp_audio_stack, esp_afe]
+  - source: ${wake_word_components_source}
+    components: [runtime_wake_words]
+    refresh: never
+
+http_request:
+  id: runtime_wake_word_http
+  verify_ssl: true
+  follow_redirects: false
+
+runtime_wake_words:
+  id: custom_model_loader
+  micro_wake_word_id: mww
+  http_request_id: runtime_wake_word_http
+  status_id: custom_model_status
 
 wifi:
   id: wifi_id
@@ -871,36 +886,139 @@ globals:
     type: bool
     restore_value: no
     initial_value: 'false'
-  # Prevent preset-driven number updates from selecting Custom recursively.
-  - id: applying_wake_word_preset
-    type: bool
+  - id: bundled_wake_word_profile
+    type: std::string
     restore_value: no
-    initial_value: 'false'
+    initial_value: '""'
 
 script:
+  - id: apply_custom_wake_word_cutoff
+    parameters:
+      requested_probability: float
+      reset_to_manifest: bool
+    then:
+      - lambda: |-
+          constexpr uint16_t use_manifest = 256;
+          static std::string active_id;
+          static uint16_t override_cutoff = use_manifest;
+          // ESPHome allocates a preference backend each time make_preference is called.
+          static std::vector<std::pair<uint32_t, ESPPreferenceObject>> edited_models;
+
+          micro_wake_word::WakeWordModel *model = nullptr;
+          for (const auto &model_id : id(mww).get_runtime_model_ids()) {
+            auto *candidate = id(mww).get_model_by_id(model_id);
+            if (candidate != nullptr && candidate->is_enabled()) {
+              model = candidate;
+              break;
+            }
+          }
+          if (model == nullptr) {
+            if (!active_id.empty()) {
+              active_id.clear();
+              id(custom_wake_word_probability_cutoff).publish_state(NAN);
+              auto profile = std::move(id(bundled_wake_word_profile));
+              id(bundled_wake_word_profile).clear();
+              id(wake_word_sensitivity).publish_state(profile);
+            }
+            return;
+          }
+
+          const uint32_t key = fnv1a_hash_extend(fnv1a_hash("waveshare.custom_wake_word_cutoff."), model->get_id());
+          const bool model_changed = active_id != model->get_id();
+          if (model_changed) {
+            if (active_id.empty()) {
+              const auto profile = id(wake_word_sensitivity).current_option();
+              id(bundled_wake_word_profile) = profile.empty() ? "Slightly sensitive" : profile.str();
+              // Update the display without overwriting the persisted bundled profile.
+              id(wake_word_sensitivity).publish_state("Custom");
+            }
+            active_id = model->get_id();
+            override_cutoff = use_manifest;
+            global_preferences->load_from_key(
+                key, reinterpret_cast<uint8_t *>(&override_cutoff), sizeof(override_cutoff));
+          }
+          const uint8_t manifest_cutoff = model->get_default_probability_cutoff();
+          uint8_t cutoff = override_cutoff >= 1 && override_cutoff <= 254 ? override_cutoff : manifest_cutoff;
+
+          // A command sent before the control displays this model belongs to the previous selection.
+          if (!model_changed && (reset_to_manifest || std::isfinite(requested_probability))) {
+            const auto requested = reset_to_manifest ? manifest_cutoff : static_cast<uint8_t>(
+                std::clamp(std::lround(requested_probability * 255.0f), 1L, 254L));
+            const uint16_t stored = requested == manifest_cutoff ? use_manifest : requested;
+            if (stored != override_cutoff) {
+              auto preference = std::find_if(edited_models.begin(), edited_models.end(),
+                  [key](const auto &entry) { return entry.first == key; });
+              if (preference == edited_models.end()) {
+                edited_models.emplace_back(key, global_preferences->make_preference<uint16_t>(key));
+                preference = std::prev(edited_models.end());
+              }
+              if (preference->second.save(&stored)) {
+                override_cutoff = stored;
+                cutoff = requested;
+                ESP_LOGI("mww", "%s cutoff set to %u/255", active_id.c_str(), unsigned(cutoff));
+              } else {
+                ESP_LOGW("mww", "Could not save cutoff for %s", active_id.c_str());
+              }
+            }
+          }
+          if (model->get_probability_cutoff() != cutoff)
+            model->set_probability_cutoff(cutoff);
+          const float value = std::round(cutoff * 250.0f / 255.0f) / 2.5f;
+          if (model_changed || id(custom_wake_word_probability_cutoff).state != value)
+            id(custom_wake_word_probability_cutoff).publish_state(value);
+
+  - id: set_bundled_wake_word_cutoff
+    parameters:
+      model_index: int
+      requested_cutoff: int
+    then:
+      - lambda: |-
+          struct Setting {
+            micro_wake_word::WakeWordModel *model;
+            number::Number *number;
+            ESPPreferenceObject preference;
+            uint8_t cutoff;
+          };
+          // Keep the same preference keys and normalized float format as the old template numbers.
+          static Setting settings[] = {
+            {id(okay_nabu), id(okay_nabu_probability_cutoff),
+             id(okay_nabu_probability_cutoff).make_entity_preference<float>(), 217},
+            {id(hey_jarvis), id(hey_jarvis_probability_cutoff),
+             id(hey_jarvis_probability_cutoff).make_entity_preference<float>(), 247},
+            {id(alexa), id(alexa_probability_cutoff),
+             id(alexa_probability_cutoff).make_entity_preference<float>(), 230},
+            {id(hey_mycroft), id(hey_mycroft_probability_cutoff),
+             id(hey_mycroft_probability_cutoff).make_entity_preference<float>(), 253},
+          };
+          static bool restored = false;
+          if (!restored) {
+            for (auto &item : settings) {
+              float previous;
+              if (item.preference.load(&previous) && std::isfinite(previous)) {
+                item.cutoff = std::clamp(std::lround(std::clamp(previous, 0.0f, 1.0f) * 255.0f), 1L, 254L);
+              }
+            }
+            restored = true;
+          }
+          auto &setting = settings[model_index];
+          if (requested_cutoff >= 0 && requested_cutoff != setting.cutoff) {
+            setting.cutoff = requested_cutoff;
+            const float probability = setting.cutoff / 255.0f;
+            setting.preference.save(&probability);
+          }
+          setting.model->set_probability_cutoff(setting.cutoff);
+          setting.number->publish_state(std::round(setting.cutoff * 250.0f / 255.0f) / 2.5f);
+
   - id: apply_wake_word_sensitivity
     mode: restart
     then:
       - lambda: |-
           const auto x = id(wake_word_sensitivity).current_option();
 
-          auto set_number = [](auto *number, uint8_t cutoff) {
-            auto call = number->make_call();
-            call.set_value(cutoff / 255.0f);
-            call.perform();
-          };
-          auto apply_custom = [](auto *model, auto *number) {
-            const float bounded = std::max(1.0f / 255.0f, std::min(254.0f / 255.0f, number->state));
-            const auto cutoff = static_cast<uint8_t>(bounded * 255.0f + 0.5f);
-            model->set_probability_cutoff(cutoff);
-            number->publish_state(cutoff / 255.0f);
-          };
-
           if (x == "Custom") {
-            apply_custom(id(okay_nabu), id(okay_nabu_probability_cutoff));
-            apply_custom(id(hey_jarvis), id(hey_jarvis_probability_cutoff));
-            apply_custom(id(alexa), id(alexa_probability_cutoff));
-            apply_custom(id(hey_mycroft), id(hey_mycroft_probability_cutoff));
+            for (int model_index = 0; model_index < 4; ++model_index) {
+              id(set_bundled_wake_word_cutoff).execute(model_index, -1);
+            }
           } else {
             uint8_t okay_nabu_cutoff;
             uint8_t hey_jarvis_cutoff;
@@ -933,12 +1051,10 @@ script:
               hey_mycroft_cutoff = 237; // 0.929; 0.536 FA/h
             }
 
-            id(applying_wake_word_preset) = true;
-            set_number(id(okay_nabu_probability_cutoff), okay_nabu_cutoff);
-            set_number(id(hey_jarvis_probability_cutoff), hey_jarvis_cutoff);
-            set_number(id(alexa_probability_cutoff), alexa_cutoff);
-            set_number(id(hey_mycroft_probability_cutoff), hey_mycroft_cutoff);
-            id(applying_wake_word_preset) = false;
+            id(set_bundled_wake_word_cutoff).execute(0, okay_nabu_cutoff);
+            id(set_bundled_wake_word_cutoff).execute(1, hey_jarvis_cutoff);
+            id(set_bundled_wake_word_cutoff).execute(2, alexa_cutoff);
+            id(set_bundled_wake_word_cutoff).execute(3, hey_mycroft_cutoff);
           }
 
           ESP_LOGI(
@@ -1209,6 +1325,27 @@ script:
 
 select:
   - platform: template
+    id: custom_model_slot
+    name: Custom wake word model
+    entity_category: config
+    disabled_by_default: true
+    options:
+      - Disabled
+      - Slot 1
+      - Slot 2
+      - Slot 3
+      - Slot 4
+    update_interval: 1s
+    lambda: |-
+      const auto* option = id(custom_model_slot).option_at(id(custom_model_loader).active_slot());
+      if (id(custom_model_slot).current_option() == option)
+        return {};
+      return std::string(option);
+    set_action:
+      - lambda: |-
+          if (auto slot = id(custom_model_slot).index_of(x.c_str(), x.size()))
+            id(custom_model_loader).select_slot(*slot);
+  - platform: template
     name: "Wake word sensitivity"
     id: wake_word_sensitivity
     optimistic: true
@@ -1223,8 +1360,17 @@ select:
       - Custom
     # Presets use model-specific quantised probability cutoffs. The advanced
     # number entities below expose those values and select Custom when changed.
+    set_action:
+      - lambda: |-
+          if (!id(bundled_wake_word_profile).empty())
+            id(bundled_wake_word_profile) = x.str();
     on_value:
-      - script.execute: apply_wake_word_sensitivity
+      - lambda: |-
+          if (id(bundled_wake_word_profile).empty()) {
+            id(apply_wake_word_sensitivity).execute();
+          } else if (x != "Custom") {
+            id(wake_word_sensitivity).publish_state("Custom");
+          }
 
   # Pick the ring animation for each voice-assistant phase, from HA, live.
   # The option strings must match effect names in the light's `effects:` block
@@ -1436,36 +1582,47 @@ number:
       min_value: -20.0
       max_value: 30.0
 
-  # Advanced per-model microWakeWord controls. Values map to the component's
-  # uint8 probability cutoff. Exclude 0/255 because the detector cannot rearm
-  # at zero, and 255/255 because detection uses a strict greater-than comparison.
-  # Runtime clamps also correct zero values restored from earlier firmware.
+  # A 0.4% step approximates one detector level (100% / 255).
+  - platform: template
+    id: custom_wake_word_probability_cutoff
+    name: "Custom wake word probability cutoff"
+    icon: mdi:waveform
+    entity_category: config
+    disabled_by_default: true
+    unit_of_measurement: "%"
+    min_value: 0.0
+    max_value: 100.0
+    step: 0.4
+    mode: box
+    update_interval: 500ms
+    lambda: |-
+      id(apply_custom_wake_word_cutoff).execute(NAN, false);
+      return {};
+    set_action:
+      - script.execute:
+          id: apply_custom_wake_word_cutoff
+          requested_probability: !lambda return x / 100.0f;
+          reset_to_manifest: false
+
   - platform: template
     id: okay_nabu_probability_cutoff
     name: "Okay Nabu probability cutoff"
     icon: mdi:waveform
     entity_category: config
     disabled_by_default: true
-    restore_value: true
-    initial_value: 0.8509803922
-    min_value: 0.0039215686
-    max_value: 0.9960784314
-    step: 0.004
+    unit_of_measurement: "%"
+    min_value: 0.0
+    max_value: 100.0
+    step: 0.4
     mode: box
     set_action:
-      - lambda: |-
-          const auto cutoff = static_cast<uint8_t>(
-            std::max(1.0f / 255.0f, std::min(254.0f / 255.0f, x)) * 255.0f + 0.5f
-          );
-          id(okay_nabu).set_probability_cutoff(cutoff);
-          id(okay_nabu_probability_cutoff).publish_state(cutoff / 255.0f);
-      - if:
-          condition:
-            lambda: return !id(applying_wake_word_preset);
-          then:
-            - select.set:
-                id: wake_word_sensitivity
-                option: Custom
+      - script.execute:
+          id: set_bundled_wake_word_cutoff
+          model_index: 0
+          requested_cutoff: !lambda return std::clamp(std::lround((x / 100.0f) * 255.0f), 1L, 254L);
+      - select.set:
+          id: wake_word_sensitivity
+          option: Custom
 
   - platform: template
     id: hey_jarvis_probability_cutoff
@@ -1473,26 +1630,19 @@ number:
     icon: mdi:waveform
     entity_category: config
     disabled_by_default: true
-    restore_value: true
-    initial_value: 0.9686274510
-    min_value: 0.0039215686
-    max_value: 0.9960784314
-    step: 0.004
+    unit_of_measurement: "%"
+    min_value: 0.0
+    max_value: 100.0
+    step: 0.4
     mode: box
     set_action:
-      - lambda: |-
-          const auto cutoff = static_cast<uint8_t>(
-            std::max(1.0f / 255.0f, std::min(254.0f / 255.0f, x)) * 255.0f + 0.5f
-          );
-          id(hey_jarvis).set_probability_cutoff(cutoff);
-          id(hey_jarvis_probability_cutoff).publish_state(cutoff / 255.0f);
-      - if:
-          condition:
-            lambda: return !id(applying_wake_word_preset);
-          then:
-            - select.set:
-                id: wake_word_sensitivity
-                option: Custom
+      - script.execute:
+          id: set_bundled_wake_word_cutoff
+          model_index: 1
+          requested_cutoff: !lambda return std::clamp(std::lround((x / 100.0f) * 255.0f), 1L, 254L);
+      - select.set:
+          id: wake_word_sensitivity
+          option: Custom
 
   - platform: template
     id: alexa_probability_cutoff
@@ -1500,26 +1650,19 @@ number:
     icon: mdi:waveform
     entity_category: config
     disabled_by_default: true
-    restore_value: true
-    initial_value: 0.9019607843
-    min_value: 0.0039215686
-    max_value: 0.9960784314
-    step: 0.004
+    unit_of_measurement: "%"
+    min_value: 0.0
+    max_value: 100.0
+    step: 0.4
     mode: box
     set_action:
-      - lambda: |-
-          const auto cutoff = static_cast<uint8_t>(
-            std::max(1.0f / 255.0f, std::min(254.0f / 255.0f, x)) * 255.0f + 0.5f
-          );
-          id(alexa).set_probability_cutoff(cutoff);
-          id(alexa_probability_cutoff).publish_state(cutoff / 255.0f);
-      - if:
-          condition:
-            lambda: return !id(applying_wake_word_preset);
-          then:
-            - select.set:
-                id: wake_word_sensitivity
-                option: Custom
+      - script.execute:
+          id: set_bundled_wake_word_cutoff
+          model_index: 2
+          requested_cutoff: !lambda return std::clamp(std::lround((x / 100.0f) * 255.0f), 1L, 254L);
+      - select.set:
+          id: wake_word_sensitivity
+          option: Custom
 
   - platform: template
     id: hey_mycroft_probability_cutoff
@@ -1527,26 +1670,19 @@ number:
     icon: mdi:waveform
     entity_category: config
     disabled_by_default: true
-    restore_value: true
-    initial_value: 0.9921568627
-    min_value: 0.0039215686
-    max_value: 0.9960784314
-    step: 0.004
+    unit_of_measurement: "%"
+    min_value: 0.0
+    max_value: 100.0
+    step: 0.4
     mode: box
     set_action:
-      - lambda: |-
-          const auto cutoff = static_cast<uint8_t>(
-            std::max(1.0f / 255.0f, std::min(254.0f / 255.0f, x)) * 255.0f + 0.5f
-          );
-          id(hey_mycroft).set_probability_cutoff(cutoff);
-          id(hey_mycroft_probability_cutoff).publish_state(cutoff / 255.0f);
-      - if:
-          condition:
-            lambda: return !id(applying_wake_word_preset);
-          then:
-            - select.set:
-                id: wake_word_sensitivity
-                option: Custom
+      - script.execute:
+          id: set_bundled_wake_word_cutoff
+          model_index: 3
+          requested_cutoff: !lambda return std::clamp(std::lround((x / 100.0f) * 255.0f), 1L, 254L);
+      - select.set:
+          id: wake_word_sensitivity
+          option: Custom
 
   - platform: template
     id: led_ring_brightness
@@ -1586,7 +1722,42 @@ sensor:
     icon: "mdi:timer"
     accuracy_decimals: 0
 
+text:
+  - platform: template
+    id: custom_model_name
+    name: Custom wake word name
+    entity_category: config
+    disabled_by_default: true
+    mode: text
+    optimistic: true
+    max_length: 48
+  - platform: template
+    id: custom_model_url
+    name: Custom wake word manifest URL
+    entity_category: config
+    disabled_by_default: true
+    mode: text
+    optimistic: true
+    max_length: 255
+
 text_sensor:
+  - platform: template
+    id: custom_model_status
+    name: Custom wake word status
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: never
+  - platform: template
+    id: custom_model_catalog
+    name: Saved custom wake words
+    entity_category: config
+    disabled_by_default: true
+    update_interval: 2s
+    lambda: |-
+      const auto models = id(custom_model_loader).saved_models();
+      if (id(custom_model_catalog).state == models)
+        return {};
+      return models;
   - platform: sendspin
     id: sendspin_pairing_code
     sendspin_id: sendspin_hub
@@ -1599,6 +1770,22 @@ text_sensor:
     icon: "mdi:timer"
     update_interval: never
 button:
+  - platform: template
+    name: Load custom wake word
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - lambda: id(custom_model_loader).load(id(custom_model_name).state, id(custom_model_url).state, "");
+  - platform: template
+    name: "Reset custom wake word sensitivity"
+    icon: mdi:restore
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - script.execute:
+          id: apply_custom_wake_word_cutoff
+          requested_probability: !lambda return NAN;
+          reset_to_manifest: true
   - platform: template
     name: "Sendspin Confirm Pairing"
     entity_category: config

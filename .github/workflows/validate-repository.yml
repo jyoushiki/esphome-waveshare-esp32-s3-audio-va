@@ -36,3 +36,8 @@ jobs:
       - name: Test release packaging
         run: python -m unittest discover --start-directory tests --verbose
 
+      - name: Generate firmware with external wake-word components
+        run: >-
+          uv run --no-project --python 3.13 --with esphome==2026.12.0
+          esphome compile --only-generate prebuilt/waveshare-va.factory.yaml
+

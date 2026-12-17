@@ -2,6 +2,15 @@
 
 This project references and uses third-party software, models, and media assets. These components remain subject to their respective licenses and copyright notices.
 
+## ESPHome external wake-word loader
+
+The external `runtime_wake_words` component adapts Kevin Ahrendt's proposal
+to download wake-word models. It uses the official ESPHome components for
+voice, inference and HTTP. The runtime code is licensed under GPLv3 and the
+Python code under MIT.
+[Upstream pull request](https://github.com/esphome/esphome/pull/17928) ·
+[ESPHome license](https://github.com/esphome/esphome/blob/2026.12.0/LICENSE)
+
 ## Home Assistant Voice Preview Edition sounds
 
 This project references sound assets from the Home Assistant Voice Preview Edition repository at build time.

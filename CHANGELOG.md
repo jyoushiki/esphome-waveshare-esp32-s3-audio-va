@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.2.0-beta.1] - Unreleased
+
+This beta builds on the 2.1.0 beta series and adds custom microWakeWord models
+to the precompiled firmware. The next planned stable release is 2.2.0.
+
+- Load microWakeWord v2 models by URL without recompiling. Save up to four
+  models, choose the active model from the device's Home Assistant
+  controls, and keep the selection after a restart. The custom wake word
+  entities are disabled by default. [Custom wake word setup](docs/USAGE.md#load-a-custom-wake-word)
+- Adjust the probability cutoff in steps of 0.4 percentage points. The firmware
+  remembers the cutoff for each custom model. Use **Reset custom wake word
+  sensitivity** to restore the model's manifest default.
+- Update automations that set a wake-word cutoff to use percentages. For
+  example, send `80` to `number.set_value` for a cutoff of 80%.
+- Add `runtime_wake_words`, a custom ESPHome component, to load and manage custom wake-word models at runtime.
+  [Component repository](https://github.com/jyoushiki/esphome_voice_components)
+- Require ESPHome 2026.12.0 for source builds and use it to build release firmware.
+
 ## [2.1.0-beta.2] - 2026-12-14
 
 - Require ESPHome 2026.11.0 and build releases with 2026.11.3, which includes

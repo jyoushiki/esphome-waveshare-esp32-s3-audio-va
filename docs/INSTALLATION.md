@@ -1,6 +1,6 @@
 # Installation and updates
 
-This guide covers v2.1.0-beta.2 of **this repository's firmware**. It does not
+This guide covers v2.2.0-beta.1 of **this repository's firmware**. It does not
 apply to Michał Zaniewicz's stock-ESPHome implementation, whose audio
 architecture and package source are different.
 
@@ -18,7 +18,7 @@ install future releases without compiling ESPHome.
 | Method | Recommended for | Requirements | Compile-time customization |
 |---|---|---|---|
 | Precompiled release | Almost every user | Board, USB data cable, compatible browser and Home Assistant | No; use the firmware defaults and its Home Assistant entities |
-| Source/YAML build | Developers and users who need different substitutions or firmware code | ESPHome 2026.11.0+, a sufficiently capable build host, YAML and local secrets | Yes |
+| Source/YAML build | Developers and users who need different substitutions or firmware code | ESPHome 2026.12.0+, a sufficiently capable build host, YAML and local secrets | Yes |
 
 Both methods expose the normal runtime controls in Home Assistant, including
 wake words, sensitivity, post-AFE microphone gain, microphone mute, sounds,
@@ -241,6 +241,11 @@ first successful source-built installation replaces the universal factory
 profile; from that point the Stable/Beta managed-update entities are no longer
 included and updates are performed through Device Builder or the ESPHome CLI.
 
+Device Builder fetches the custom wake-word loader as an external component
+when building. If you adopted the device using an earlier source revision,
+update the local YAML to get the loader. On firmware with the loader, enable its
+entities in Home Assistant to load models. [Custom wake word setup](USAGE.md#load-a-custom-wake-word)
+
 In ESPHome 2026.9.0, the **Enable API encryption** checkbox in the Take control
 dialog is not applied to a `full_config` import. This firmware therefore remains
 unencrypted unless you add the documented `api.encryption` block and a unique
@@ -253,7 +258,7 @@ You need:
 
 - A Waveshare ESP32-S3-AUDIO-Board with its onboard 8 MB octal PSRAM.
 - Home Assistant with an Assist pipeline.
-- ESPHome 2026.11.0 or newer, using the ESP-IDF framework.
+- ESPHome 2026.12.0 or newer, using the ESP-IDF framework.
 - A USB data cable for the first installation.
 - A build host with enough memory for ESP-IDF, ESP-SR and the wake-word models.
 - `waveshare-va.yaml` in the ESPHome configuration directory, plus
@@ -283,7 +288,7 @@ includes Improv Serial.
 
 ### 2. Prepare the editable device file
 
-For v2.1.0-beta.2, use the YAML attached to the pre-release, including after
+For v2.2.0-beta.1, use the YAML attached to the pre-release, including after
 Take control. The device's source-import URL points to `main` and imports the
 stable configuration. Replace it with the beta attachment before compiling,
 keeping your personal settings and secrets.
@@ -367,6 +372,40 @@ Source-built installations do not include the precompiled wrapper's Stable
 firmware and Beta firmware entities. Update them by rebuilding and installing
 the selected revision through ESPHome.
 
+### Compile a custom wake word in Device Builder
+
+For precompiled or source-built firmware, you can load models through the
+device's optional Home Assistant entities without rebuilding.
+[Custom wake word setup](USAGE.md#load-a-custom-wake-word)
+
+To bundle a model in your own firmware, add it at build time.
+Put the microWakeWord v2 JSON manifest and its `.tflite` file in a directory
+accessible to Device Builder, such as a `models/` subdirectory alongside the
+device YAML. For a local model, the manifest's `model` field should point to the
+`.tflite` file relative to the manifest. Append an entry to the existing
+`micro_wake_word.models` list:
+
+```yaml
+    - model: models/my_wake_word.json
+```
+
+Install the updated YAML from Device Builder, then choose the compiled model
+in the device's **Wake word** selector in Home Assistant. Installing a new
+model this way requires rebuilding the firmware. [ESPHome microWakeWord model options](https://esphome.io/components/micro_wake_word/#configuration-variables)
+
+### Test local changes to the wake-word loader
+
+To test changes to the external wake-word loader, clone the public repository
+and point ESPHome at your checkout's `components` directory.
+[Runtime Wake Words for ESPHome](https://github.com/jyoushiki/esphome_voice_components)
+
+```bash
+esphome -s wake_word_components_source ../esphome_voice_components/components run waveshare-va.yaml
+```
+
+The YAML pins a commit of the component repository for both release and Device
+Builder builds.
+
 ## Network access
 
 For a normal Home Assistant installation, allow at least:
@@ -374,6 +413,8 @@ For a normal Home Assistant installation, allow at least:
 - Home Assistant/ESPHome to reach the device's native API on TCP 6053.
 - The board to reach the HTTP or HTTPS URLs supplied for TTS, announcements and
   Music Assistant media.
+- For custom wake words, the board to reach the manifest and `.tflite` URLs
+  when loading a model or restoring it after a restart.
 - Precompiled installations to reach `jyoushiki.github.io` over HTTPS for
   managed updates.
 - For source builds, the build host to reach GitHub over HTTPS and the ESPHome

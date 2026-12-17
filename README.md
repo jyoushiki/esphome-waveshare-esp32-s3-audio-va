@@ -24,14 +24,14 @@ The current stable release is `v2.0.0`, the first stable release of the
 48 kHz firmware. See the [changelog](CHANGELOG.md) for features, upgrade
 guidance and release history.
 
-This checkout documents v2.1.0-beta.2. The documentation on `main` covers
+This checkout documents v2.2.0-beta.1. The documentation on `main` covers
 stable firmware; `dev` covers the latest beta, including the next beta before
 publication. Choose the guides for your installed version:
 
 | Firmware | Release | Documentation |
 |---|---|---|
 | Stable | [v2.0.0](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.0.0) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.0.0/README.md#documentation-and-support) |
-| Public beta | [v2.1.0-beta.2](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.2) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.2/README.md#documentation-and-support) |
+| Beta | [v2.2.0-beta.1](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.2.0-beta.1) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.2.0-beta.1/README.md#documentation-and-support) |
 
 Betas use fixed release tags from `dev`. There is no separate beta branch.
 We merge tested changes into `main` for stable releases.
@@ -58,7 +58,7 @@ enabled in Home Assistant.
 The [installation guide](docs/INSTALLATION.md) covers first-flash setup,
 Wi-Fi provisioning, channel selection and recovery. It also explains how to
 build from the complete `waveshare-va.yaml` if you want to modify the firmware
-or add diagnostic packages. Source builds require ESPHome 2026.11.0 or newer,
+or add diagnostic packages. Source builds require ESPHome 2026.12.0 or newer,
 ESP-IDF and a host with enough memory for the audio stack and wake-word models.
 
 ## Features
@@ -66,6 +66,9 @@ ESP-IDF and a host with enough memory for the audio stack and wake-word models.
 - Four on-device wake words: OK Nabu, Hey Jarvis, Alexa and Hey Mycroft. All are
   available, with OK Nabu enabled by default. Enable models and adjust
   sensitivity from Home Assistant without reflashing.
+- Load custom microWakeWord v2 models by URL using Home Assistant. The controls
+  are disabled by default and can be enabled in the device's entity settings.
+  [Custom wake word setup](docs/USAGE.md#load-a-custom-wake-word)
 - Local echo cancellation through Espressif's speech front end, using both
   microphones and the synchronized analog playback reference. Wake-word
   detection continues while music or spoken replies play.
@@ -144,8 +147,8 @@ You  ──▶  Waveshare ESP32-S3  ──▶  Home Assistant Assist
          (wake word + audio)      (STT / LLM / TTS)
 ```
 
-v2.1.0-beta.2 uses Audio Stack v2026.12.0, which pins ESP-SR 2.6.0.
-Release builds use ESPHome 2026.11.3. Rate conversion and speech processing
+The firmware uses Audio Stack v2026.12.0, which pins ESP-SR 2.6.0.
+Release builds use ESPHome 2026.12.0. Rate conversion and speech processing
 add build time and memory requirements. Audio buffers and media-decoder task
 stacks use PSRAM; DMA and latency-sensitive
 task stacks use internal RAM. See the

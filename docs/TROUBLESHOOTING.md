@@ -31,6 +31,7 @@ esphome run waveshare-va.yaml
 | Firmware update is absent or fails | Selected update channel and HTTPS access to `jyoushiki.github.io` |
 | Ring keeps pulsing red | Wi-Fi or Home Assistant API connectivity |
 | Wake word does nothing | Microphone mute and enabled wake-word model |
+| Custom wake word controls are missing | Enable the custom wake word entities in Home Assistant |
 | Chime plays but Assist does not answer | Assist pipeline, STT capture and network logs |
 | Music or a reply fails with `Failed to open URL` | Routing, DNS, TLS and firewall access to the exact media URL |
 | Playback is fast and high-pitched | Mixed component revisions or an unsupported sample-rate/TDM change |
@@ -74,6 +75,14 @@ If detection changes suddenly without a firmware update, reboot once and test
 again before tuning thresholds. Then make a temporary Assist WAV recording and
 check whether ordinary speech reaches Home Assistant at a usable level. See
 [recording the audio received by Assist](INSTALLATION.md#temporarily-record-the-audio-received-by-assist).
+
+### A custom model does not load
+
+Enable **Custom wake word status** to see the result of a load or restart. If
+the download fails, verify that the manifest URL serves the JSON file directly
+and that the board can reach the host. For GitHub, use the file's **Raw** URL.
+Check that the `.tflite` filename in the manifest matches the file hosted next
+to it. [Custom wake word setup](USAGE.md#load-a-custom-wake-word)
 
 ## The chime plays, but capture or the reply fails
 
