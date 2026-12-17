@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.2.0-beta.1] - Unreleased
+## [2.2.0-beta.1] - 2026-12-17
 
 This beta builds on the 2.1.0 beta series and adds custom microWakeWord models
 to the precompiled firmware. The next planned stable release is 2.2.0.
