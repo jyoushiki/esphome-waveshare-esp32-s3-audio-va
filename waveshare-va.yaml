@@ -347,6 +347,11 @@ speaker:
     bits_per_sample: 16
     timeout: 1s
     buffer_duration: 128ms
+    # The amplifier is powered down while idle; the NS4150B datasheet lists a
+    # 120 ms typical startup time (Tst). Hold PCM until it has settled after
+    # speaker ownership turns it back on, or the start of a cold wake chime is
+    # clipped.
+    amplifier_settle_time: 120ms
 
   # Mixes the announcement and media pipelines into the one physical output.
   # Mono: the board has a single speaker (mono ES8311 + NS4150B), so a second
