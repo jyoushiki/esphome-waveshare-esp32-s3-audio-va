@@ -230,7 +230,10 @@ The amplifier is disabled at boot and follows speaker ownership:
 
 This avoids leaving the amplifier connected to an undriven DAC line during
 startup and reduces idle hiss and turn-on artifacts. The amplifier control is
-internal because it is not an independent user setting.
+internal because it is not an independent user setting. The speaker applies a
+120 ms `amplifier_settle_time` before writing PCM after a cold start, matching
+the NS4150B datasheet's 120 ms typical startup time (Tst), so the beginning of
+the wake chime is not clipped while the amplifier settles.
 
 ## Status ring
 
