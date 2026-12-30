@@ -1,13 +1,80 @@
 # Using the voice assistant
 
-This guide describes the controls and Home Assistant entities exposed by this
-firmware. Names below are shown without the device-friendly-name prefix that
+This guide describes the controls and Home Assistant entities in
+v2.1.0. Names below are shown without the device-friendly-name prefix that
 Home Assistant may add.
 
 To find this guide for your installed version, open your channel's
 documentation link in the browser installer and follow the README's links.
 Those links stay on the same release. Guides on `main` cover stable firmware;
-`dev` may describe unreleased controls.
+`dev` covers the latest beta, including the next beta before publication.
+
+## Sendspin
+
+The firmware includes a Sendspin music source alongside HTTP playback. Use a
+Sendspin-capable server, such as Music Assistant, whose Sendspin player provider
+is built in. Discovery needs mDNS on the local network, and TCP port 8928 must
+be reachable between the board and server. See the
+[ESPHome Sendspin documentation](https://esphome.io/components/sendspin/).
+
+Music Assistant can merge the board's Home Assistant and Sendspin protocols
+into one player. In that player's settings, select **Output Protocols →
+Preferred Output Protocol → Sendspin**, save, then stop and restart playback.
+The protocol badges indicate available methods; the **Audio Pipeline** view
+shows which one is active. See
+[Music Assistant player settings](https://www.music-assistant.io/settings/individual-player/).
+
+The precompiled firmware uses ESPHome 2026.11.3. Sendspin requires Music Assistant
+**2.10.7 or 2.11.0b4 or newer**. Update the server before installing this
+firmware. All Sendspin connections are encrypted.
+
+To pair, open the player's **Setup** in Music Assistant and read **Sendspin
+Pairing Code** on the board's Home Assistant device page. Enter that temporary
+six-digit code in Music Assistant. Pairing survives ordinary reboots.
+**Sendspin Confirm Pairing** allows a new attempt if repeated incorrect codes
+have blocked pairing; **Sendspin Cancel Pairing** cancels a pending attempt.
+A normal dynamic-code attempt does not need confirmation on the board.
+
+**Sendspin Unpaired Access** is on by default and remembers its setting across
+reboots. While it is on, unpaired servers on the network can play. Turn it off
+after pairing to allow playback only from paired servers. New servers can
+still connect to pair using the pairing-code sensor. All connections remain
+encrypted in either state. See the [ESPHome pairing documentation](https://esphome.io/components/sendspin/#pairing).
+
+See [Music Assistant Sendspin settings](https://www.music-assistant.io/player-support/sendspin/)
+for server configuration.
+
+The Home Assistant media player handles HTTP music, Assist replies and local
+sounds. Sendspin music uses that same player and
+speaker pipeline; only one music source plays at a time. Starting HTTP music
+replaces Sendspin music on this board, and a Sendspin stream can replace HTTP
+music. Announcements use their separate pipeline and duck the local music.
+
+Key 1 and Key 3 change this board's volume. While Sendspin is active, Key 2's
+music pause/resume command is forwarded to the Sendspin group, so other group
+members can pause or resume too. Stopping media on the board releases its
+Sendspin playback rather than sending a group-wide stop. Use the server for
+group controls. No additional Sendspin group media-player entity is exposed.
+
+ESPHome marks its Sendspin component as experimental because the protocol is
+not yet finalized. It uses the default 48 kHz FLAC/Opus/PCM preferences and
+1 MB audio buffer, with playback and hub
+server task stacks in PSRAM. The mono HTTP preference does not constrain
+Sendspin's codec/channel negotiation; stereo Sendspin streams are downmixed
+by the mono speaker pipeline.
+
+Sendspin enables `network.enable_high_performance` automatically, selecting
+ESPHome's high-performance lwIP and Wi-Fi settings. These settings trade
+additional memory for streaming throughput; measure with Sendspin connected
+and playing when assessing available memory.
+
+When testing Sendspin, check discovery, individual and grouped playback, pause and
+resume from Key 2, volume and mute from both the board and server, and recovery
+after restarting the server or reconnecting Wi-Fi. Repeat Assist, local chime,
+timer cancellation and ducking checks while Sendspin plays. Switching between
+HTTP and Sendspin should release the previous music source. Multiroom timing
+needs a listening check with another player; successful solo playback does
+not establish synchronization accuracy.
 
 ## Physical controls
 
@@ -25,6 +92,9 @@ Those links stay on the same release. Guides on `main` cover stable firmware;
 Changing volume briefly turns the seven LEDs into a blue level bar. The bar
 starts beside one edge of the USB-C connector and fills around the ring towards
 the other edge.
+
+Changing volume keeps the media player muted if it was already muted. Use the player's unmute control to resume sound. A requested
+volume of zero is silent even when a minimum playback volume is configured.
 
 Muting through Boot and changing the `Microphone Mute` entity in Home Assistant
 control the same persisted state. A solid red ring indicates that every
@@ -85,6 +155,9 @@ The full method and machine-readable results are in
 | Wake sound | Enables the short acknowledgement chime before Assist capture | Yes |
 | Boot sound | Enables the one-shot ready sound after connecting to Home Assistant | Yes |
 | LED Ring Brightness | Sets the brightness used by firmware-controlled ring states | Yes |
+| Night mode | Uses night brightness and suppresses ready/wake chimes; off by default | Yes |
+| Night LED Ring Brightness | Sets night brightness; defaults to 30%, adjustable from 20% to 100% | Yes |
+| Timer countdown on ring | Shows the timer countdown on the ring; on by default | Yes |
 | Listening effect | Selects the animation used while speech is being captured | Yes |
 | Thinking effect | Selects the animation used while Home Assistant processes a request | Yes |
 | Replying effect | Selects the animation used while the reply is played | Yes |
@@ -98,6 +171,27 @@ wake-word detection and Home Assistant. Increase it cautiously: clipping cannot
 be repaired later in the pipeline. For objective comparison, use the temporary
 WAV-recording procedure in the
 [installation guide](INSTALLATION.md#temporarily-record-the-audio-received-by-assist).
+
+## Night mode
+
+Turn on **Night mode** to use **Night LED Ring Brightness** instead of the
+daytime ring brightness and skip the ready and wake chimes. It defaults to off
+and remembers its setting after reboot. Home Assistant can toggle it from a
+bedtime scene or scheduled automation; the firmware does not choose a schedule.
+
+Night mode preserves the saved daytime brightness and **Wake sound** / **Boot
+sound** switches. Turning it off restores their normal behavior. A ready chime
+skipped at startup is not replayed on a later Home Assistant reconnection. Wake
+capture starts without the chime delay when the wake chime is suppressed.
+
+The night brightness also applies to volume feedback, pulse animations and the
+brief microphone-mute acknowledgement. The persistent red privacy indication
+stays visible at no more than its normal 25% brightness. Assist replies, music,
+timer sounds and external ringing remain audible, with their normal controls.
+
+Night mode dims timer countdowns but does not hide them. Turn off **Timer
+countdown on ring** separately for a dark countdown; ringing and other status
+indications retain their normal priority.
 
 ## Firmware update entities
 
@@ -167,8 +261,13 @@ announcement ducks ongoing music, and starting Assist ducks music more strongly
 while the microphone is being captured. Music resumes its previous level when
 the interaction finishes.
 
-Voice timers are managed by the Assist pipeline. When a timer finishes, its
-sound repeats until stopped or until the 15-minute safety timeout expires.
+Home Assistant manages voice timers. On Home Assistant 2026.12 or newer, add
+the satellite's [Timer list card](https://www.home-assistant.io/integrations/timer_list/)
+to view, create, pause, resume, extend or cancel its timers. Restarting Home
+Assistant or reloading the ESPHome integration clears active and paused timers.
+
+When a timer finishes, its sound repeats until stopped or until the 15-minute
+safety timeout expires.
 Saying an enabled wake word while the timer is ringing stops it instead of
 starting a new Assist request.
 
@@ -177,6 +276,13 @@ shows the remaining fraction of the timer that will finish first. It starts
 full and drains from one side of the USB-C connector towards the other. With
 multiple timers, the display automatically moves to the next one when the
 closest timer finishes or is cancelled.
+
+Turn off **Timer countdown on ring** to hide this countdown, for example for a
+nap timer in a dark room. The switch is on by default, remembers its setting
+after reboot, and updates the display immediately when changed. It does not
+cancel or pause timers: their Home Assistant sensors, ringing sound and ringing
+LEDs still work. Assist, connectivity, privacy-mute and volume feedback remain
+visible when applicable.
 
 Home Assistant owns calendar and alarm scheduling. Two device actions expose
 the same local ringing behaviour to automations:

@@ -1,5 +1,116 @@
 # Changelog
 
+## [2.1.0] - 2026-12-30
+
+Stable release of the firmware tested in v2.1.0-beta.2. Changes below are
+relative to v2.0.0.
+
+### Audio
+
+- Move HTTP music, Assist replies and embedded sounds to ESPHome's
+  `speaker_source` and `media_source`. The existing media player keeps separate
+  music and announcement pipelines, so replies and chimes can still duck music.
+- Add encrypted Sendspin playback to the same player, with a temporary pairing
+  code and confirm/cancel controls in Home Assistant. The remembered **Sendspin
+  Unpaired Access** switch is on by default. Turn it off after pairing to limit
+  playback to paired servers.
+- Keep mute active when changing volume. A volume of zero is silent even when
+  a minimum playback volume is configured.
+- Update to Audio Stack v2026.12.0 with ESP-SR 2.6.0, ESP-DL 3.3.15, GMF AI
+  Audio 1.1.2 and Audio Effects 1.4.4. The update includes upstream fixes for
+  playback stop and restart, partial writes, DMA completion and writes crossing
+  playback sessions. It also brings direct AFE callbacks and asynchronous
+  codec and I²S startup.
+- Set the onboard microphones to 34.5 dB analog gain after checking headroom
+  with loud speech and full-volume playback. The playback reference stays at
+  30 dB.
+
+### Controls and tools
+
+- Add **Night mode** with its own ring brightness. It suppresses wake and
+  ready chimes and keeps replies, music and timer sounds audible. The
+  **Timer countdown on ring** switch hides countdown lighting while leaving
+  timers and ringing active. Both controls were inspired by Michał Zaniewicz's
+  firmware.
+- Document Home Assistant 2026.12 timer lists for viewing and controlling
+  satellite timers. Add optional multistage WAV capture, live analog-gain
+  controls and memory and CPU diagnostics.
+- Give Stable and Beta separate install buttons, downloads and versioned
+  guides in the browser installer.
+
+### Upgrading
+
+- If you use Sendspin, update Music Assistant to **2.10.7 or 2.11.0b4 or
+  newer** before updating the board.
+- Release builds use ESPHome 2026.11.3. This includes the upstream ESP-IDF
+  [TLS handshake watchdog fix](https://github.com/esphome/esphome/pull/23047)
+  and the Device Builder security update. Source builds require ESPHome
+  2026.11.0 or newer.
+- To move from a v2.1.0 beta to stable, enable **Stable firmware** and disable
+  **Beta firmware**. The Beta channel offers v2.2.0-beta.1.
+
+## [2.1.0-beta.2] - 2026-12-14
+
+- Require ESPHome 2026.11.0 and build releases with 2026.11.3, which includes
+  the Device Builder security update.
+- Update Audio Stack to v2026.12.0. It uses ESP-SR 2.6.0, ESP-DL 3.3.15,
+  official GMF AI Audio 1.1.2 and Audio Effects 1.4.4. Remove our older
+  ESP-SR override.
+- Adopt encrypted Sendspin 0.9.3 connections. Music Assistant must be updated
+  to 2.10.7 or 2.11.0b4 or newer before upgrading the board.
+- Add a temporary Sendspin Pairing Code sensor and confirm/cancel buttons.
+- Add a remembered Sendspin Unpaired Access switch, enabled by default.
+  Turning it off restricts playback to paired servers while allowing new
+  servers to pair.
+- Keep media-player mute active when volume changes. A requested volume of
+  zero is silent, including when a minimum playback volume is configured.
+- Include upstream audio stop/restart and partial-write fixes, direct AFE
+  manager callbacks, asynchronous codec/I²S startup and fixes for DMA
+  completion and writes crossing playback sessions.
+- Document Home Assistant 2026.12 timer lists for viewing and controlling
+  satellite timers from dashboards and automations.
+- Add optional diagnostic packages for bounded multistage WAV capture and
+  live microphone/reference analog gain controls. Normal firmware keeps its
+  fixed gains and separate dual-microphone AFE/BSS inputs.
+- Raise the default ES7210 microphone gain to 34.5 dB after measuring raw
+  microphone headroom during loud speech and full-volume playback. The
+  playback reference stays at 30 dB.
+
+## [2.1.0-beta.1] - 2026-10-16
+
+This beta tests the audio-source migration, Sendspin playback and new LED
+controls. v2.0.0 remains the stable release.
+
+- Add a remembered **Night mode** switch and separate night ring brightness.
+  Dim status, volume and privacy feedback; suppress wake and ready chimes
+  without changing their saved switches. Replies and ringing remain audible.
+- Add a remembered **Timer countdown on ring** switch, enabled by default.
+  Turning it off hides the countdown while retaining ringing, Assist,
+  connectivity and microphone-privacy feedback.
+- Add separate Stable and Beta choices to the browser installer. Each has its
+  own version, factory image, release notes, editable source YAML and
+  documentation for that release tag. Update the installer screenshot.
+- Require ESPHome 2026.9.1 and use it for release builds.
+- Migrate HTTP music, Assist replies and embedded sounds to `speaker_source`
+  with separate `media_source` instances. Preserve player identity, mono FLAC
+  preferences, volume mapping, ducking, sound priority and timer repeat delay.
+- Use default HTTP source buffers and ESPHome-selected Wi-Fi driver tuning.
+- Add experimental Sendspin music playback to the existing media player,
+  alongside HTTP playback and local/HTTP announcements. Allow Sendspin to
+  select ESPHome's high-performance lwIP and Wi-Fi defaults.
+- Add opt-in memory and CPU/task diagnostics plus a serial-log resource
+  summary tool and a repeatable baseline/comparison procedure.
+
+Night mode and timer-countdown visibility were inspired by
+[Michał Zaniewicz's firmware](https://github.com/MichalZaniewicz/esphome-waveshare-esp32-s3-audio-va)
+and adapted to this project's LED state machine.
+
+Sendspin remains experimental. The ESPHome 2026.9.1 client uses legacy,
+unencrypted transport and requires Music Assistant's **Allow legacy clients**
+compatibility setting. It does not support encrypted pairing. When Music
+Assistant combines Home Assistant and Sendspin into one player, select
+**Sendspin** as its preferred output protocol and verify it in Audio Pipeline.
+
 ## [2.0.0] - 2026-10-12
 
 First stable release of the 48 kHz firmware for the

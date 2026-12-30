@@ -20,18 +20,14 @@ spoken replies through the providers configured in your pipeline.
 > Follow this repository's guides when installing or configuring this firmware.
 > See the [project comparison](docs/PROJECT_COMPARISON.md) for the differences.
 
-The current stable release is `v2.0.0`, the first stable release of the
-48 kHz firmware. See the [changelog](CHANGELOG.md) for features, upgrade
-guidance and release history.
-
-The documentation on `main` covers stable firmware. The `dev` branch may
-include features that are still in development. Choose the guides for your
-installed version:
+The current stable release is `v2.1.0`. See the [changelog](CHANGELOG.md)
+for changes and upgrade requirements. The guides on `main` cover stable
+firmware. Choose the documentation for your installed version.
 
 | Firmware | Release | Documentation |
 |---|---|---|
-| Stable | [v2.0.0](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.0.0) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.0.0/README.md#documentation-and-support) |
-| Public beta | [v2.1.0-beta.2](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0-beta.2) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0-beta.2/README.md#documentation-and-support) |
+| Stable | [v2.1.0](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.1.0) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.1.0/README.md#documentation-and-support) |
+| Public beta | [v2.2.0-beta.1](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/releases/tag/v2.2.0-beta.1) | [All guides](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.2.0-beta.1/README.md#documentation-and-support) |
 
 Betas use fixed release tags from `dev`. There is no separate beta branch.
 We merge tested changes into `main` for stable releases.
@@ -58,7 +54,7 @@ enabled in Home Assistant.
 The [installation guide](docs/INSTALLATION.md) covers first-flash setup,
 Wi-Fi provisioning, channel selection and recovery. It also explains how to
 build from the complete `waveshare-va.yaml` if you want to modify the firmware
-or add diagnostic packages. Source builds require ESPHome 2026.9.0 or newer,
+or add diagnostic packages. Source builds require ESPHome 2026.11.0 or newer,
 ESP-IDF and a host with enough memory for the audio stack and wake-word models.
 
 ## Features
@@ -71,14 +67,19 @@ ESP-IDF and a host with enough memory for the audio stack and wake-word models.
   detection continues while music or spoken replies play.
 - Music Assistant playback and announcements mixed over music. Assist and
   announcements duck music, which returns to its previous level afterwards.
+- Encrypted Sendspin music playback alongside HTTP playback. See
+  [Sendspin setup](docs/USAGE.md#sendspin).
 - Voice timers, with a seven-LED countdown for the nearest active timer and a
-  Next timer sensor in Home Assistant. Stop ringing with a wake word or Key 2.
+  Next timer sensor in Home Assistant. The countdown display can be switched
+  off. Stop ringing with a wake word or Key 2.
   Home Assistant automations can start and stop the same local ringing behavior.
 - Ring feedback for startup, connectivity, Assist phases, timers, mute and
   volume changes. Choose solid light or one of 14 animations for listening,
   thinking and replying, and adjust brightness from Home Assistant.
 - A switchable ready chime after connecting to Home Assistant and a wake chime
   before Assist capture. The amplifier stays off until playback needs it.
+- Night mode uses a separate ring brightness and skips the ready and wake
+  chimes. Replies, music and timer sounds remain audible.
 
 Each wake-word model has its own sensitivity thresholds. Least sensitive is
 available for rooms where television or conversation causes unwanted
@@ -139,10 +140,11 @@ You  ──▶  Waveshare ESP32-S3  ──▶  Home Assistant Assist
          (wake word + audio)      (STT / LLM / TTS)
 ```
 
-This firmware pins Audio Stack v2026.10.2 and ESP-SR 2.5.5. Rate conversion and
-speech processing add build time and memory requirements. Audio buffers and
-media-decoder task stacks use PSRAM; DMA and latency-sensitive task stacks use
-internal RAM. See the
+v2.1.0 uses Audio Stack v2026.12.0, which pins ESP-SR 2.6.0.
+Release builds use ESPHome 2026.11.3. Rate conversion and speech processing
+add build time and memory requirements. Audio buffers and media-decoder task
+stacks use PSRAM; DMA and latency-sensitive
+task stacks use internal RAM. See the
 [hardware reference](docs/HARDWARE.md#shared-full-duplex-bus) for the slot map,
 automatic DMA geometry, measured memory use and pin assignments.
 
@@ -160,7 +162,7 @@ as this README. This keeps all documentation on the version you selected.
 - [Wake-word sensitivity validation](docs/WAKE_WORD_VALIDATION.md): benchmarks,
   preset results and limitations.
 - [Hardware reference](docs/HARDWARE.md): codecs, pinout and audio processing.
-- [Public beta testing](docs/BETA_TESTING.md): test checklist and report format.
+- [Public beta testing](https://github.com/jyoushiki/esphome-waveshare-esp32-s3-audio-va/blob/v2.2.0-beta.1/docs/BETA_TESTING.md): test checklist and report format.
 - [Changelog](CHANGELOG.md): release history.
 - [`waveshare-va.yaml`](waveshare-va.yaml): complete editable firmware configuration.
 
@@ -234,12 +236,15 @@ scripts/
   validate.py               # offline YAML checks
   esplog.py                 # device logs over the native API
   prepare_firmware_channel.py # installer and OTA channel packaging
+  generate_installer.py     # Stable/Beta browser installer page
+  installer.html            # ESP Web Tools page template
   benchmark_dipco.py        # single-channel negative sweep
   benchmark_dipco_multichannel.py # all-channel negative sweep
   generate_positive_samples.py # generate the pinned synthetic corpus
   benchmark_positive.py     # positive recall evaluation
 tests/
   test_prepare_firmware_channel.py # release packaging tests
+  test_generate_installer.py # installer channel and download checks
 .github/
   workflows/                # repository checks and firmware releases
   ISSUE_TEMPLATE/           # bug, beta and feature report forms

@@ -11,15 +11,15 @@ board's analog speaker loopback for local echo cancellation, so wake-word
 detection can continue during playback. Michał introduced this audio path in
 [v1.3.0](https://github.com/MichalZaniewicz/esphome-waveshare-esp32-s3-audio-va/releases/tag/v1.3.0).
 
-| | This project (v2.0.0) | Michał's firmware (v1.3.0) |
+| | This project (v2.1.0) | Michał's firmware (v1.3.0) |
 |---|---|---|
 | Audio path | One full-duplex TDM bus at 48 kHz, with speech processing at 16 kHz | One full-duplex TDM bus at 16 kHz for capture and playback, using ESPHome's ES7210 TDM driver |
 | Microphone path | Both physical microphones plus the analog playback reference | One selectable physical microphone plus the analog playback reference |
 | Processing | Espressif AFE with echo cancellation, dual-mic speech enhancement and source separation, followed by automatic gain control | SpeexDSP echo cancellation |
-| Audio dependency | `esphome-audio-stack` v2026.10.2 | A pinned fork of `aec_speexdsp` |
-| Media playback | HTTP and embedded sounds through ESPHome’s `speaker` media player | ESPHome `speaker` media player |
+| Audio dependency | `esphome-audio-stack` v2026.12.0 | A pinned fork of `aec_speexdsp` |
+| Media playback | HTTP and embedded sounds through `speaker_source`, plus Sendspin music playback | ESPHome `speaker` media player |
 | Voice interruption | The configured wake word cancels an active Assist session, stops an announcement or silences a ringing timer | The wake word can interrupt a reply and start a new request. A local “Stop” model ends replies, announcements and ringing timers. |
-| Ring controls | Per-phase effects, timer progress and ring brightness | Per-phase effects, a configurable accent colour, countdown visibility and night mode |
+| Ring controls | Per-phase effects, timer progress, countdown visibility and night brightness | Per-phase effects, a configurable accent colour, countdown visibility and night mode |
 
 The projects use different audio components and configuration options. For
 Michał's slot assignments and audio settings, see the

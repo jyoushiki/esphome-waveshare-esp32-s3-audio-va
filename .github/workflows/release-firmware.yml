@@ -27,7 +27,7 @@ jobs:
     uses: esphome/workflows/.github/workflows/build.yml@0fdd5e311b7e744069166696072a1a9cbc5fbeb6
     with:
       files: prebuilt/waveshare-va.factory.yaml
-      esphome-version: 2026.9.0
+      esphome-version: 2026.11.3
       release-version: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
       release-summary: ${{ github.event_name == 'release' && github.event.release.body || '' }}
       release-url: ${{ github.event_name == 'release' && github.event.release.html_url || '' }}
@@ -89,23 +89,35 @@ jobs:
           name: waveshare-voice
           path: current-firmware
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-
       - name: Prepare channel files
         env:
           GH_TOKEN: ${{ github.token }}
           IS_STABLE_RELEASE: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+          # This stable release follows an already-published v2.2 beta.
+          RETAINED_BETA_TAG: ${{ github.event.release.tag_name == 'v2.1.0' && 'v2.2.0-beta.1' || '' }}
         run: |-
           mkdir -p site/firmware
+
+          download_firmware() {
+            gh release download "$1" \
+              --pattern 'waveshare-voice.manifest.json' \
+              --pattern 'waveshare-voice-esp32s3.factory.bin' \
+              --pattern 'waveshare-voice-esp32s3.ota.bin' \
+              --dir "$2"
+          }
 
           if [ "$IS_STABLE_RELEASE" = "true" ]; then
             python3 scripts/prepare_firmware_channel.py \
               --source current-firmware \
               --output site/firmware/stable
-            python3 scripts/prepare_firmware_channel.py \
-              --source current-firmware \
-              --output site/firmware/beta
+            if [ -n "$RETAINED_BETA_TAG" ]; then
+              download_firmware "$RETAINED_BETA_TAG" beta-firmware
+              python3 scripts/prepare_firmware_channel.py \
+                --source beta-firmware \
+                --output site/firmware/beta
+            else
+              cp -a site/firmware/stable site/firmware/beta
+            fi
           else
             python3 scripts/prepare_firmware_channel.py \
               --source current-firmware \
@@ -115,12 +127,7 @@ jobs:
               --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')"
 
             if [ -n "$stable_tag" ]; then
-              mkdir stable-firmware
-              gh release download "$stable_tag" \
-                --pattern 'waveshare-voice.manifest.json' \
-                --pattern 'waveshare-voice-esp32s3.factory.bin' \
-                --pattern 'waveshare-voice-esp32s3.ota.bin' \
-                --dir stable-firmware
+              download_firmware "$stable_tag" stable-firmware
               python3 scripts/prepare_firmware_channel.py \
                 --source stable-firmware \
                 --output site/firmware/stable
@@ -132,36 +139,7 @@ jobs:
           touch site/.nojekyll
 
       - name: Generate browser installer
-        env:
-          FIRMWARE_VERSION: ${{ needs.build.outputs.version }}
-        run: |-
-          # ewt-gen expects the build output beside the source YAML. Reuse the
-          # already-built release image instead of compiling a second binary.
-          # The channel preparation step has already located it recursively,
-          # verified its hashes and normalized its output path.
-          mkdir -p .esphome/build/waveshare-voice/build
-          cp site/firmware/beta/waveshare-voice-esp32s3.factory.bin \
-            .esphome/build/waveshare-voice/build/firmware.factory.bin
-
-          # Put the factory entry point at the repository root so `esphome
-          # bundle` can resolve the public firmware include.
-          cp prebuilt/waveshare-va.factory.yaml waveshare-va.factory.yaml
-          sed -i 's|!include ../waveshare-va.yaml|!include waveshare-va.yaml|' \
-            waveshare-va.factory.yaml
-
-          version="${FIRMWARE_VERSION#v}"
-          if [ -z "$version" ]; then
-            version="dev"
-          fi
-
-          uvx \
-            --from 'git+https://github.com/esphome/ewt-gen.git@1f1f7491fd384dff8b743877a6be2f36e8d60c33' \
-            --with 'esphome==2026.9.0' \
-            ewt-gen waveshare-va.factory.yaml \
-            --skip-compile \
-            --fw-version "$version" \
-            --title 'Waveshare ESP32-S3 Voice Assistant' \
-            --output site
+        run: python3 scripts/generate_installer.py site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0

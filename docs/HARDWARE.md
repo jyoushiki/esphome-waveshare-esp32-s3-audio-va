@@ -114,8 +114,11 @@ processor.
 | 3 | Unused/noise floor | Not transferred |
 
 The AFE input is assembled as `MMR`: two microphone channels followed by the
-reference channel. Both microphone inputs and the ES7210 reference input use
-30 dB analog gain so the echo/reference relationship remains calibrated.
+reference channel. The ES7210 defaults are 34.5 dB analog gain for both
+microphones and 30 dB for the playback reference. During calibration, the
+louder raw microphone peaked at −6.6 dBFS with music at 100% volume and
+−9.9 dBFS during loud speech. Neither capture clipped. The processed speech
+peaked at −2.8 dBFS, close to the post-AFE automatic gain target of −3 dBFS.
 
 ### Processing and sample rates
 
@@ -204,6 +207,16 @@ This split was validated with wake-word, Assist, music and announcement
 transitions. Moving every task in either direction would trade realtime
 behavior against the contiguous internal heap needed when both media pipelines
 are active.
+
+The playback configuration uses separate HTTP media and
+announcement sources, an embedded-file announcement source, and a Sendspin
+music source. Decoder stacks use PSRAM; HTTP reader stacks remain internal.
+HTTP sources use ESPHome's default 50,000-byte buffers. Sendspin uses its
+default 1,000,000-byte audio buffer and requests ESPHome's high-performance
+lwIP and Wi-Fi tuning. Board,
+AFE, PSRAM and Wi-Fi power-save settings remain unchanged. See
+[resource comparisons](DIAGNOSTICS.md#playback-resource-comparisons) for the
+measurement procedure.
 
 ## Speaker and amplifier
 

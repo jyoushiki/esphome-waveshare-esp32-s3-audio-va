@@ -1,13 +1,12 @@
 # Installation and updates
 
-This guide applies to **this repository's firmware**. It does not apply to
-Michał Zaniewicz's stock-ESPHome implementation, whose audio architecture and
-package source are different.
+This guide covers v2.1.0 of this repository's firmware for the
+Waveshare ESP32-S3-AUDIO-Board.
 
 For guides that match your firmware, use the documentation link under its
 channel in the browser installer. It opens the README for that release, with
 links to all its guides. The documentation on `main` covers stable firmware;
-`dev` may include unreleased changes.
+`dev` covers the latest beta, including the next beta before publication.
 
 ## Choose an installation method
 
@@ -18,7 +17,7 @@ install future releases without compiling ESPHome.
 | Method | Recommended for | Requirements | Compile-time customization |
 |---|---|---|---|
 | Precompiled release | Almost every user | Board, USB data cable, compatible browser and Home Assistant | No; use the firmware defaults and its Home Assistant entities |
-| Source/YAML build | Developers and users who need different substitutions or firmware code | ESPHome 2026.9.0+, a sufficiently capable build host, YAML and local secrets | Yes |
+| Source/YAML build | Developers and users who need different substitutions or firmware code | ESPHome 2026.11.0+, a sufficiently capable build host, YAML and local secrets | Yes |
 
 Both methods expose the normal runtime controls in Home Assistant, including
 wake words, sensitivity, post-AFE microphone gain, microphone mute, sounds,
@@ -211,11 +210,12 @@ ordering them semantically. If both channels are enabled, an older stable
 version can therefore be presented as an available update while the device is
 running a newer beta. Selecting only one channel avoids that ambiguity.
 
-Beta pre-releases update the beta manifest only. A normal release updates both
-manifests, so beta users also receive the new stable firmware. The
-device downloads the appropriate `.ota.bin`, verifies its published hash,
-installs it and reboots. Wi-Fi credentials, wake-word selections and other
-saved preferences are retained.
+To move from a v2.1.0 beta to stable, enable **Stable firmware** and disable
+**Beta firmware**. The Beta channel offers v2.2.0-beta.1.
+
+The board downloads the selected channel's `.ota.bin`, verifies its hash,
+installs it and reboots. Managed updates retain Wi-Fi credentials, wake-word
+selections and other saved preferences.
 
 The board must be able to reach
 `jyoushiki.github.io` over HTTPS for update checks and downloads. It does not
@@ -253,7 +253,7 @@ You need:
 
 - A Waveshare ESP32-S3-AUDIO-Board with its onboard 8 MB octal PSRAM.
 - Home Assistant with an Assist pipeline.
-- ESPHome 2026.9.0 or newer, using the ESP-IDF framework.
+- ESPHome 2026.11.0 or newer, using the ESP-IDF framework.
 - A USB data cable for the first installation.
 - A build host with enough memory for ESP-IDF, ESP-SR and the wake-word models.
 - `waveshare-va.yaml` in the ESPHome configuration directory, plus
@@ -283,11 +283,9 @@ includes Improv Serial.
 
 ### 2. Prepare the editable device file
 
-If you did not use Take control, download the attached `waveshare-va.yaml` from
-the GitHub release or pre-release you intend to build. The attachment is the
-exact configuration from that release tag. Unlike the precompiled image, it
-contains the complete firmware, so you can inspect or modify any component
-directly.
+Take control imports the stable configuration from `main`. To build a
+specific version, use the complete `waveshare-va.yaml` attached to that GitHub
+release and carry over your personal settings and secrets.
 
 Edit its existing `substitutions:` values as needed:
 
